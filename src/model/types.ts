@@ -23,6 +23,17 @@ export interface Spread { id: string; templateId: TemplateId; layout: SpreadLayo
 export type BookStart = 'full-spread' | 'single-right';
 export type PageExport = 'bleed' | 'trim';
 
+export type FormatId =
+  | 'cyfrolab-30x30'
+  | 'cyfrolab-23x23'
+  | 'cyfrolab-20x30'
+  | 'cyfrolab-29x19'
+  | 'cyfrolab-19x19'
+  | 'custom';
+
+/** The book format: the trim (finished) size of a whole spread, in millimetres. */
+export interface BookFormat { id: FormatId; trimWMm: number; trimHMm: number }
+
 export interface AlbumSettings {
   gapMm: number;
   marginMm: number;
@@ -32,6 +43,7 @@ export interface AlbumSettings {
   showGuides: boolean;
   bookStart: BookStart;
   pageExport: PageExport;
+  format: BookFormat;
 }
 
 export interface PhotoMeta {
@@ -69,6 +81,7 @@ export const DEFAULT_SETTINGS: AlbumSettings = {
   showGuides: true,
   bookStart: 'full-spread',
   pageExport: 'bleed',
+  format: { id: 'cyfrolab-30x30', trimWMm: 554, trimHMm: 284 },
 };
 
 export const EMPTY_CROP: Crop = { cx: 0.5, cy: 0.5, zoom: 1 };

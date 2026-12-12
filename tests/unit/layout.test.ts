@@ -5,22 +5,31 @@ import { DEFAULT_SETTINGS } from '../../src/model/types';
 
 const s = DEFAULT_SETTINGS;
 
-test('full fills the canvas including the bleed', () => {
-  expect(cellRects(templateLayout('full'), s)).toEqual([{ x: 0, y: 0, w: 606, h: 306 }]);
+test('full fills the 30x30 canvas including the bleed', () => {
+  expect(cellRects(templateLayout('full'), s)).toEqual([{ x: 0, y: 0, w: 560, h: 290 }]);
 });
 
-test('two splits at the fold with the gap', () => {
+test('two splits at the 30x30 fold with the gap', () => {
   expect(cellRects(templateLayout('two'), s)).toEqual([
-    { x: 0, y: 0, w: 300, h: 306 },
-    { x: 306, y: 0, w: 300, h: 306 },
+    { x: 0, y: 0, w: 277, h: 290 },
+    { x: 283, y: 0, w: 277, h: 290 },
   ]);
 });
 
 test('mat uses its own 35 mm margin and no bleed extension', () => {
   expect(cellRects(templateLayout('mat'), s)).toEqual([
-    { x: 38, y: 38, w: 230, h: 230 },
-    { x: 338, y: 38, w: 230, h: 230 },
+    { x: 38, y: 38, w: 207, h: 214 },
+    { x: 315, y: 38, w: 207, h: 214 },
   ]);
+});
+
+test('full follows a 23x23 format, and two splits at its fold', () => {
+  const s23 = { ...s, format: { id: 'cyfrolab-23x23' as const, trimWMm: 465, trimHMm: 238 } };
+  expect(cellRects(templateLayout('full'), s23)).toEqual([{ x: 0, y: 0, w: 471, h: 244 }]);
+  const [left, right] = cellRects(templateLayout('two'), s23);
+  expect(left.x + left.w).toBeCloseTo(3 + 232.5 - 3);
+  expect(right.x).toBeCloseTo(3 + 232.5 + 3);
+  expect(right.x + right.w).toBeCloseTo(471);
 });
 
 test('the margin setting does not change mat', () => {
@@ -28,7 +37,7 @@ test('the margin setting does not change mat', () => {
 });
 
 test('a margin of 10 mm keeps full off the bleed', () => {
-  expect(cellRects(templateLayout('full'), { ...s, marginMm: 10 })).toEqual([{ x: 13, y: 13, w: 580, h: 280 }]);
+  expect(cellRects(templateLayout('full'), { ...s, marginMm: 10 })).toEqual([{ x: 13, y: 13, w: 534, h: 264 }]);
 });
 
 test('the cell counts in TEMPLATES order match the brief', () => {
@@ -83,11 +92,11 @@ test('moveGutter on one page leaves the other page unchanged', () => {
   expect(after.slice(4)).toEqual(before.slice(4));
 });
 
-test('guides give the trim, two safe zones and the fold', () => {
+test('guides give the 30x30 trim, two safe zones and the fold', () => {
   expect(guides(s)).toEqual({
-    trim: { x: 3, y: 3, w: 600, h: 300 },
-    safeLeft: { x: 13, y: 13, w: 280, h: 280 },
-    safeRight: { x: 313, y: 13, w: 280, h: 280 },
-    foldX: 303,
+    trim: { x: 3, y: 3, w: 554, h: 284 },
+    safeLeft: { x: 13, y: 13, w: 257, h: 264 },
+    safeRight: { x: 290, y: 13, w: 257, h: 264 },
+    foldX: 280,
   });
 });

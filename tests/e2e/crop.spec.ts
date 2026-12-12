@@ -34,10 +34,11 @@ const crop = (page: Page) =>
     return a.spreads[1].cells[0].crop;
   });
 
-test('land-1.jpg on full shows the low-dpi icon, about 75 dpi', async ({ page }) => {
+test('land-1.jpg on full shows the low-dpi icon, about 82 dpi', async ({ page }) => {
   await openAlbumWithLand1(page, 'full');
   await expect(page.getByTestId('low-dpi-1-0')).toBeVisible();
-  await expect(page.getByTestId('low-dpi-1-0')).toHaveText(/7[45] dpi/);
+  // 1800 px across the 560 mm canvas of the default 30x30 format: 1800 / (560 / 25.4) = 81.6 dpi.
+  await expect(page.getByTestId('low-dpi-1-0')).toHaveText(/8[12] dpi/);
 });
 
 test('in crop mode, a drag of 100 px to the left gives cx above 0.5, and one Ctrl+Z restores it', async ({ page }) => {

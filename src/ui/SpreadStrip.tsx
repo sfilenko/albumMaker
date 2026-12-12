@@ -29,7 +29,7 @@ function StripItem({
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const s = store.album.value.settings;
-  const canvas = canvasSizeMm(s.bleedMm);
+  const canvas = canvasSizeMm(s);
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   useEffect(() => {

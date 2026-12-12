@@ -10,7 +10,7 @@ export function TemplatePanel({ store, spreadIndex }: { store: AlbumStore; sprea
   const album = store.album.value;
   const spread = album.spreads[spreadIndex];
   const s = album.settings;
-  const canvas = canvasSizeMm(s.bleedMm);
+  const canvas = canvasSizeMm(s);
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   return (

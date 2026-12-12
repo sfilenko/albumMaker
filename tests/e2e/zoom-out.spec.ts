@@ -234,7 +234,7 @@ test('the export of a zoomed-out photo has the album background in the bands and
       const band = l > 1 - r ? l / 2 : (1 + r) / 2;
       return { band: at(band), centre: at((l + r) / 2), left: first / w, right: (last + 1) / w };
     },
-    [Buffer.from(files['spreads/spread-01.jpg']).toString('base64'), editor.left, editor.right] as const,
+    [Buffer.from(files['spreads/01.jpg']).toString('base64'), editor.left, editor.right] as const,
   );
 
   for (const c of found.band) expect(Math.abs(c - 0x1d)).toBeLessThan(10);

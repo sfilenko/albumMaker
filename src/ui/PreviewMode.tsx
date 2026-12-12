@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cellRects } from '../model/layout';
 import { sideIsPrinted, type Side } from '../model/pages';
-import { FOLD_X, TRIM_H, TRIM_W } from '../model/units';
+import { geometry } from '../model/units';
 import type { AlbumStore } from '../state/store';
 import { CellPhoto } from './SpreadView';
 import { strings } from './strings';
@@ -13,14 +13,16 @@ const SWIPE_PX = 50;
 const BAR_PX = 64;
 const SIDE_PX = 16;
 
-function useFitScale(): number {
-  const fit = () => Math.min((window.innerWidth - 2 * SIDE_PX) / TRIM_W, (window.innerHeight - 2 * BAR_PX) / TRIM_H);
+/** Screen pixels per millimetre that fit a trim of `trimW` × `trimH` mm in the window. */
+function useFitScale(trimW: number, trimH: number): number {
+  const fit = () => Math.min((window.innerWidth - 2 * SIDE_PX) / trimW, (window.innerHeight - 2 * BAR_PX) / trimH);
   const [scale, setScale] = useState(fit);
   useEffect(() => {
     const on = () => setScale(fit());
+    on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-  }, []);
+  }, [trimW, trimH]);
   return scale;
 }
 
@@ -36,7 +38,8 @@ export function PreviewMode({
   const album = store.album.value;
   const last = album.spreads.length - 1;
   const [index, setIndex] = useState(Math.min(Math.max(startIndex, 0), last));
-  const scale = useFitScale();
+  const { trimW, trimH, foldX } = geometry(album.settings);
+  const scale = useFitScale(trimW, trimH);
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const current = useRef(index);
@@ -100,7 +103,7 @@ export function PreviewMode({
         class="preview-stage"
         data-testid="preview-spread"
         data-spread-index={index}
-        style={{ width: px(TRIM_W), height: px(TRIM_H), background: s.background }}
+        style={{ width: px(trimW), height: px(trimH), background: s.background }}
       >
         {cellRects(spread.layout, s).map((r, i) => {
           const cell = spread.cells[i];
@@ -122,7 +125,7 @@ export function PreviewMode({
             key={side}
             class="preview-blank"
             data-testid={`preview-blank-${side}`}
-            style={{ left: px(side === 'left' ? 0 : FOLD_X), width: px(TRIM_W - FOLD_X), background: s.background }}
+            style={{ left: px(side === 'left' ? 0 : foldX), width: px(trimW - foldX), background: s.background }}
           />
         ))}
       </div>

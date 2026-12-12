@@ -1,5 +1,6 @@
 // IndexedDB: albums, screen copies of photos, and folder handles for the originals.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { normalizeAlbum } from '../model/album';
 import type { Album } from '../model/types';
 
 export type PreviewKind = 'full' | 'thumb';
@@ -37,7 +38,8 @@ export async function saveAlbum(a: Album): Promise<void> {
 }
 
 export async function loadAlbum(id: string): Promise<Album | undefined> {
-  return (await db()).get('albums', id);
+  const a = await (await db()).get('albums', id);
+  return a && normalizeAlbum(a);
 }
 
 /** Newest first. */

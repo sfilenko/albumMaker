@@ -7,7 +7,7 @@ import { effectiveDpi, LOW_DPI, panCrop, photoBox, zoomCrop } from '../model/cro
 import { cellRects, guides, gutters } from '../model/layout';
 import { cellSides, sideIsPrinted, type Side } from '../model/pages';
 import type { Cell, CellRef, PhotoMeta, Rect } from '../model/types';
-import { canvasSizeMm, FOLD_X } from '../model/units';
+import { canvasSizeMm, geometry } from '../model/units';
 import type { AlbumStore } from '../state/store';
 import { armedPhoto, registerDropTarget, startDrag } from './dnd';
 import { usePreviewUrl } from './previews';
@@ -243,7 +243,7 @@ export function SpreadView({
   const album = store.album.value;
   const spread = album.spreads[spreadIndex];
   const s = album.settings;
-  const canvas = canvasSizeMm(s.bleedMm);
+  const canvas = canvasSizeMm(s);
   const { ref, scale } = useScale(canvas.w, canvas.h);
   const drag = useRef<{ id: number; key: string; offsetMm: number } | null>(null);
 
@@ -254,7 +254,7 @@ export function SpreadView({
   const metas = new Map(album.photos.map((p) => [p.id, p]));
   const sides: Side[] = ['left', 'right'];
   const unprinted = spread.isCover ? [] : sides.filter((side) => !sideIsPrinted(album, spread.id, side));
-  const fold = s.bleedMm + FOLD_X;
+  const fold = s.bleedMm + geometry(s).foldX;
 
   // The pointer position along the border's axis, in canvas millimetres.
   const pointerMm = (e: PointerEvent, vertical: boolean): number | null => {
@@ -315,7 +315,7 @@ export function SpreadView({
           if (!cell) return null;
           const cellRef = { spreadId: spread.id, cellIndex: i };
           const meta = cell.photoId ? metas.get(cell.photoId) : undefined;
-          const printed = !spread.isCover && cellSides(r, s.bleedMm).some((side) => !unprinted.includes(side));
+          const printed = !spread.isCover && cellSides(r, s).some((side) => !unprinted.includes(side));
           return (
             <CellBox
               key={i}

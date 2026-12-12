@@ -10,10 +10,15 @@ import {
   placePhoto,
   removePhoto,
   removeSpread,
+  normalizeAlbum,
   swapCells,
   updateSettings,
 } from '../../src/model/album';
-import type { Album, PhotoMeta } from '../../src/model/types';
+import { effectiveDpi, visiblePart } from '../../src/model/crop';
+import { cellRects } from '../../src/model/layout';
+import { cellCount, templateLayout, TEMPLATES } from '../../src/model/templates';
+import type { Album, BookFormat, PhotoMeta } from '../../src/model/types';
+import { FORMAT_PRESETS } from '../../src/model/units';
 
 const meta = (id: string, name = `${id}.jpg`): PhotoMeta => ({
   id,
@@ -140,4 +145,91 @@ test('every operation gives a new updatedAt', () => {
   vi.setSystemTime(2_000);
   expect(addSpread(a, 1).updatedAt).toBe(2_000);
   expect(updateSettings(a, { gapMm: 12 }).updatedAt).toBe(2_000);
+});
+
+const F30: BookFormat = { id: 'cyfrolab-30x30', ...FORMAT_PRESETS['cyfrolab-30x30'] };
+const F23: BookFormat = { id: 'cyfrolab-23x23', ...FORMAT_PRESETS['cyfrolab-23x23'] };
+const F19: BookFormat = { id: 'cyfrolab-19x19', ...FORMAT_PRESETS['cyfrolab-19x19'] };
+
+/** An album as an older version stored it: no format key, and its own bleed. */
+function olderAlbum(bleedMm: number): Album {
+  const a = createAlbum('old');
+  const { format: _format, ...settings } = a.settings;
+  return { ...a, settings: { ...settings, bleedMm } as Album['settings'] };
+}
+
+test('normalizeAlbum gives an album with no format Cyfrolab 30x30, and sets its bleed 5 to 3', () => {
+  const n = normalizeAlbum(olderAlbum(5));
+  expect(n.settings.format).toEqual(F30);
+  expect(n.settings.bleedMm).toBe(3);
+});
+
+test('normalizeAlbum keeps every other setting, the spreads and the photos', () => {
+  let a = addPhotos(createAlbum('x'), [meta('p1')]);
+  a = updateSettings(a, { gapMm: 9, background: '#ffffff', format: F23 });
+  const n = normalizeAlbum(a);
+  expect(n).toEqual(a);
+});
+
+test('normalizeAlbum gives a preset id the preset size, keeps a valid custom size, and drops a broken one', () => {
+  const withFormat = (format: unknown) => ({ ...createAlbum('x'), settings: { ...createAlbum('x').settings, format } }) as Album;
+  expect(normalizeAlbum(withFormat({ id: 'cyfrolab-23x23', trimWMm: 1, trimHMm: 1 })).settings.format).toEqual(F23);
+  expect(normalizeAlbum(withFormat({ id: 'custom', trimWMm: 500, trimHMm: 250 })).settings.format).toEqual({ id: 'custom', trimWMm: 500, trimHMm: 250 });
+  expect(normalizeAlbum(withFormat({ id: 'custom', trimWMm: 'x', trimHMm: 250 })).settings.format).toEqual(F30);
+  expect(normalizeAlbum(withFormat({ id: 'a5' })).settings.format).toEqual(F30);
+  expect(normalizeAlbum(withFormat(null)).settings.format).toEqual(F30);
+});
+
+test('a format change keeps every photo in its cell and every layout proportion', () => {
+  let a = addPhotos(createAlbum('x'), [meta('p1'), meta('p2'), meta('p3')]);
+  a = applyTemplate(a, a.spreads[1].id, 'row3');
+  a.photos.forEach((p, cellIndex) => (a = placePhoto(a, { spreadId: a.spreads[1].id, cellIndex }, p.id)));
+  const b = updateSettings(a, { format: F23 });
+  expect(b.spreads.map((s) => s.cells.map((c) => c.photoId))).toEqual(a.spreads.map((s) => s.cells.map((c) => c.photoId)));
+  expect(b.spreads.map((s) => s.layout)).toEqual(a.spreads.map((s) => s.layout));
+  // The cells take the new size: the full canvas of 23x23 is 471 mm wide.
+  const widths = cellRects(b.spreads[1].layout, b.settings).map((r) => r.w);
+  expect(widths.reduce((x, y) => x + y, 0)).toBeLessThan(471);
+  expect(cellRects(b.spreads[2].layout, b.settings)[0].w).toBe(471);
+});
+
+test('the dpi of a placed photo follows the format: 30x30 to 19x19 makes the cell smaller and the dpi higher', () => {
+  let a = addPhotos(createAlbum('x'), [meta('p1')]);
+  a = placePhoto(a, { spreadId: a.spreads[1].id, cellIndex: 0 }, 'p1');
+  const dpi = (x: Album) => effectiveDpi(6000, 4000, cellRects(x.spreads[1].layout, x.settings)[0], x.spreads[1].cells[0].crop);
+  const b = updateSettings(a, { format: F19 });
+  expect(dpi(b)).toBeGreaterThan(dpi(a));
+});
+
+test('a zoomed and moved crop still shows only the photo after a format change', () => {
+  let a = addPhotos(createAlbum('x'), [meta('p1')]);
+  a = placePhoto(a, { spreadId: a.spreads[1].id, cellIndex: 0 }, 'p1');
+  const crop = { cx: 0.95, cy: 0.05, zoom: 3 };
+  a = { ...a, spreads: a.spreads.map((s, i) => (i === 1 ? { ...s, cells: [{ ...s.cells[0], crop }] } : s)) };
+  for (const format of [F23, F19, { id: 'custom' as const, trimWMm: 1000, trimHMm: 100 }]) {
+    const b = updateSettings(a, { format });
+    const { src } = visiblePart(6000, 4000, cellRects(b.spreads[1].layout, b.settings)[0], b.spreads[1].cells[0].crop);
+    expect(src.sx).toBeGreaterThanOrEqual(-1e-6);
+    expect(src.sy).toBeGreaterThanOrEqual(-1e-6);
+    expect(src.sx + src.sw).toBeLessThanOrEqual(6000 + 1e-6);
+    expect(src.sy + src.sh).toBeLessThanOrEqual(4000 + 1e-6);
+  }
+});
+
+test('at 19x19 every template keeps all its cells, each with a positive size', () => {
+  const s = updateSettings(createAlbum('x'), { format: F19 }).settings;
+  for (const t of TEMPLATES) {
+    const rects = cellRects(templateLayout(t.id), s);
+    expect(rects, t.id).toHaveLength(cellCount(templateLayout(t.id)));
+    for (const r of rects) {
+      expect(r.w, t.id).toBeGreaterThan(0);
+      expect(r.h, t.id).toBeGreaterThan(0);
+    }
+  }
+});
+
+test('a format change on a new album with no photos gives the new shape', () => {
+  const b = updateSettings(createAlbum('x'), { format: F23 });
+  expect(b.photos).toEqual([]);
+  expect(cellRects(b.spreads[1].layout, b.settings)).toEqual([{ x: 0, y: 0, w: 471, h: 244 }]);
 });

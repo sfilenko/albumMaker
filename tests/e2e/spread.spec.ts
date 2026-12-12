@@ -68,6 +68,29 @@ test('on two, no border handle exists at the fold', async ({ page }) => {
   await expect(page.locator('[data-testid^="gutter-"]')).toHaveCount(0);
 });
 
+test('a format change gives the spread the new shape, and the fold guide stays in the middle', async ({ page }) => {
+  await openNewAlbum(page);
+  const view = page.getByTestId('spread-view');
+  const shape = async () => {
+    const stage = (await view.boundingBox())!;
+    const fold = (await page.getByTestId('guide-fold').boundingBox())!;
+    return { ratio: stage.width / stage.height, fold: (fold.x + fold.width / 2 - stage.x) / stage.width };
+  };
+  // 30x30: a canvas of 560 x 290 mm.
+  let s = await shape();
+  expect(s.ratio).toBeCloseTo(560 / 290, 1);
+  expect(s.fold).toBeCloseTo(0.5, 2);
+
+  await page.evaluate(async (path) => {
+    const m = await import(path);
+    window.__store!.dispatch((a) => m.updateSettings(a, { format: { id: 'cyfrolab-20x30', trimWMm: 402, trimHMm: 284 } }));
+  }, ALBUM);
+  // 20x30: a canvas of 408 x 290 mm, a ratio of 1.41 that no 30x30 canvas (1.93) can pass.
+  await expect.poll(async () => (await shape()).ratio).toBeCloseTo(408 / 290, 1);
+  s = await shape();
+  expect(s.fold).toBeCloseTo(0.5, 2);
+});
+
 test('2 safe-zone guides and 1 fold line show by default, and none with showGuides false', async ({ page }) => {
   await openNewAlbum(page);
   await expect(page.getByTestId('guide-safe')).toHaveCount(2);

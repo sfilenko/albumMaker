@@ -160,6 +160,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .setting legend { padding: 0; margin-bottom: 4px; }
 .setting input[type='number'] { font: inherit; padding: 4px 6px; width: 100px; }
 .choice { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; }
+.setting.format-size { margin-left: 22px; }
+.setting.format-size input[aria-invalid='true'] { outline: 2px solid #c0392b; }
 .swatch { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 3px; }
 
 /* Preview */

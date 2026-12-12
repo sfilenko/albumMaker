@@ -1,4 +1,5 @@
 // The layout file (.album.json): the album without the photos.
+import { normalizeAlbum } from '../model/album';
 import type { Album } from '../model/types';
 
 const FORMAT = 'album-builder';
@@ -51,7 +52,7 @@ export function parseLayout(text: string): Album {
   if (typeof album !== 'object' || album === null || typeof album.id !== 'string' || !Array.isArray(album.spreads)) {
     throw new LayoutFileError('album');
   }
-  return album as Album;
+  return normalizeAlbum(album as Album);
 }
 
 /** The album name for a file name: `_` replaces each mark that a file name cannot hold. No name gives `album`. */

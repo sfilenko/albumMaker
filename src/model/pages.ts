@@ -1,8 +1,8 @@
 // Book page mapping and print warnings. The cover is never a printed page.
 import { effectiveDpi, LOW_DPI } from './crop';
 import { cellRects } from './layout';
-import type { Album, CellRef, Rect } from './types';
-import { FOLD_X } from './units';
+import type { Album, AlbumSettings, CellRef, Rect } from './types';
+import { geometry } from './units';
 
 export type Side = 'left' | 'right';
 
@@ -30,8 +30,9 @@ export function sideIsPrinted(a: Album, spreadId: string, side: Side): boolean {
 }
 
 /** The pages that a cell rectangle (canvas coordinates) touches. */
-export function cellSides(rect: Rect, bleedMm: number): Side[] {
-  const fold = bleedMm + FOLD_X;
+export function cellSides(rect: Rect, s: AlbumSettings): Side[] {
+  const g = geometry(s);
+  const fold = g.bleed + g.foldX;
   const sides: Side[] = [];
   if (rect.x < fold) sides.push('left');
   if (rect.x + rect.w > fold) sides.push('right');
@@ -61,7 +62,7 @@ export function printWarnings(a: Album, available: Set<string>): PrintWarning[] 
     const rects = cellRects(s.layout, a.settings);
     s.cells.forEach((cell, cellIndex) => {
       const ref: CellRef = { spreadId: s.id, cellIndex };
-      const printed = cellSides(rects[cellIndex], a.settings.bleedMm).some((side) => sideIsPrinted(a, s.id, side));
+      const printed = cellSides(rects[cellIndex], a.settings).some((side) => sideIsPrinted(a, s.id, side));
       if (cell.photoId === null) {
         if (printed) out.push({ kind: 'empty-cell', ref });
         return;

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { addPhotos, createAlbum, renameAlbum } from '../../src/model/album';
+import { addPhotos, createAlbum, renameAlbum, updateSettings } from '../../src/model/album';
 import type { Album } from '../../src/model/types';
 import { createAutosaver, restoreBackups } from '../../src/storage/autosave';
 import {
@@ -220,4 +220,34 @@ test('parseLayout rejects bad JSON, a wrong format and an unknown version', () =
   expect(() => parseLayout('{"format":"x"}')).toThrow(LayoutFileError);
   expect(() => parseLayout('not json')).toThrow(LayoutFileError);
   expect(() => parseLayout('{"format":"album-builder","version":2,"album":{}}')).toThrow(LayoutFileError);
+});
+
+const F23 = { id: 'cyfrolab-23x23' as const, trimWMm: 465, trimHMm: 238 };
+
+test('a layout file without a format opens as Cyfrolab 30x30 with a 3 mm bleed', () => {
+  const a = createAlbum('Старий');
+  const { format: _format, ...settings } = a.settings;
+  const old = { ...a, settings: { ...settings, bleedMm: 5 } };
+  const opened = parseLayout(JSON.stringify({ format: 'album-builder', version: 1, album: old }));
+  expect(opened.settings.format).toEqual({ id: 'cyfrolab-30x30', trimWMm: 554, trimHMm: 284 });
+  expect(opened.settings.bleedMm).toBe(3);
+});
+
+test('a 23x23 album keeps its format through the layout file', () => {
+  const a = updateSettings(createAlbum('Формат'), { format: F23 });
+  expect(parseLayout(serializeLayout(a)).settings.format).toEqual(F23);
+});
+
+test('a 23x23 album keeps its format through IndexedDB, and a stored album with no format loads as 30x30', async () => {
+  vi.useRealTimers();
+  const a = updateSettings(createAlbum('Формат'), { format: F23 });
+  await saveAlbum(a);
+  expect((await loadAlbum(a.id))!.settings.format).toEqual(F23);
+
+  const b = createAlbum('Старий');
+  const { format: _format, ...settings } = b.settings;
+  await saveAlbum({ ...b, settings: { ...settings, bleedMm: 5 } } as Album);
+  const loaded = (await loadAlbum(b.id))!;
+  expect(loaded.settings.format).toEqual({ id: 'cyfrolab-30x30', trimWMm: 554, trimHMm: 284 });
+  expect(loaded.settings.bleedMm).toBe(3);
 });

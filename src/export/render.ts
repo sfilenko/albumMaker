@@ -2,7 +2,8 @@
 import { visiblePart } from '../model/crop';
 import { cellRects } from '../model/layout';
 import type { Album, PhotoMeta, Rect, Spread } from '../model/types';
-import { setJpegDpi } from './jpeg';
+import { srgbProfile } from './icc';
+import { setJpegDpi, setJpegIcc } from './jpeg';
 
 const QUALITY = 0.95;
 const PRINT_DPI = 300;
@@ -80,6 +81,7 @@ export async function renderRegion(
     }
   }
 
+  // Both encoder paths end here: print density first, then the profile after the JFIF segment.
   const bytes = new Uint8Array(await (await toJpeg()).arrayBuffer());
-  return new Blob([setJpegDpi(bytes, PRINT_DPI)], { type: 'image/jpeg' });
+  return new Blob([setJpegIcc(setJpegDpi(bytes, PRINT_DPI), srgbProfile())], { type: 'image/jpeg' });
 }

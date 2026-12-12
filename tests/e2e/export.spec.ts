@@ -74,16 +74,55 @@ function jpegSize(bytes: Uint8Array): { w: number; h: number } {
 /** The JFIF units and densities: [1, 300, 300] means 300 dpi. */
 const jfifDensity = (b: Uint8Array) => [b[13], (b[14] << 8) | b[15], (b[16] << 8) | b[17]];
 
-test('the ZIP has spreads/spread-01.jpg at 7157x3614 px and pages/page-001.jpg at 3614x3614 px, both at 300 dpi', async ({ page }) => {
+/** The ASCII description of every embedded ICC profile (APP2 `ICC_PROFILE` segments). */
+function iccDescriptions(bytes: Uint8Array): string[] {
+  const out: string[] = [];
+  let i = 2;
+  while (bytes[i] === 0xff && bytes[i + 1] !== 0xda) {
+    const end = i + 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
+    const header = new TextDecoder('ascii').decode(bytes.subarray(i + 4, i + 16));
+    if (bytes[i + 1] === 0xe2 && header === 'ICC_PROFILE\0') {
+      const p = bytes.subarray(i + 18, end);
+      const v = new DataView(p.buffer, p.byteOffset, p.byteLength);
+      for (let t = 0; t < v.getUint32(128); t++) {
+        const at = 132 + t * 12;
+        if (new TextDecoder('ascii').decode(p.subarray(at, at + 4)) !== 'desc') continue;
+        const offset = v.getUint32(at + 4);
+        const n = v.getUint32(offset + 8);
+        out.push(new TextDecoder('ascii').decode(p.subarray(offset + 12, offset + 12 + n - 1)));
+      }
+    }
+    i = end;
+  }
+  return out;
+}
+
+test('the ZIP of a 30x30 album has spreads/01.jpg at 6614x3425 px and pages/page-001.jpg at 3343x3425 px, both at 300 dpi with the sRGB IEC61966-2.1 profile', async ({ page }) => {
   await albumWithPhoto(page, 'land-1.jpg', 'full');
   const files = await zipOf(page, () => startExport(page));
 
-  expect(Object.keys(files).sort()).toEqual(['pages/page-001.jpg', 'pages/page-002.jpg', 'spreads/spread-01.jpg']);
-  expect(jpegSize(files['spreads/spread-01.jpg'])).toEqual({ w: 7157, h: 3614 });
-  expect(jpegSize(files['pages/page-001.jpg'])).toEqual({ w: 3614, h: 3614 });
-  expect(jfifDensity(files['spreads/spread-01.jpg'])).toEqual([1, 300, 300]);
+  expect(Object.keys(files).sort()).toEqual(['pages/page-001.jpg', 'pages/page-002.jpg', 'spreads/01.jpg']);
+  expect(jpegSize(files['spreads/01.jpg'])).toEqual({ w: 6614, h: 3425 });
+  expect(jpegSize(files['pages/page-001.jpg'])).toEqual({ w: 3343, h: 3425 });
+  expect(jfifDensity(files['spreads/01.jpg'])).toEqual([1, 300, 300]);
   expect(jfifDensity(files['pages/page-001.jpg'])).toEqual([1, 300, 300]);
+  // The print service accepts only this profile name; the browser's own profile is called "sRGB".
+  expect(iccDescriptions(files['spreads/01.jpg'])).toEqual(['sRGB IEC61966-2.1']);
+  expect(iccDescriptions(files['pages/page-001.jpg'])).toEqual(['sRGB IEC61966-2.1']);
   await expect(page.getByTestId('export-done')).toBeVisible();
+});
+
+test('a 23x23 album exports spreads/01.jpg at 5563x2882 px, the size Cyfrolab asks for', async ({ page }) => {
+  await albumWithPhoto(page, 'land-1.jpg', 'full');
+  await page.evaluate(async (path) => {
+    const m = await import(path);
+    window.__store!.dispatch((a) => m.updateSettings(a, { format: { id: 'cyfrolab-23x23', trimWMm: 465, trimHMm: 238 } }));
+  }, ALBUM);
+  const files = await zipOf(page, () => startExport(page));
+
+  expect(jpegSize(files['spreads/01.jpg'])).toEqual({ w: 5563, h: 2882 });
+  // A page is half of the 465 mm trim plus 3 mm on each side: 238.5 x 244 mm.
+  expect(jpegSize(files['pages/page-001.jpg'])).toEqual({ w: 2817, h: 2882 });
 });
 
 test('rot6.jpg exports upright: the arrow colour is above the label, not beside it', async ({ page }) => {
@@ -136,7 +175,7 @@ test('after a reload the export asks for the originals, and after the fixture is
     // The export goes on only on a new click, so a folder picker would get its user activation.
     await page.getByTestId('export-continue').click();
   });
-  expect(jpegSize(files['spreads/spread-01.jpg'])).toEqual({ w: 7157, h: 3614 });
+  expect(jpegSize(files['spreads/01.jpg'])).toEqual({ w: 6614, h: 3425 });
   await expect(page.getByTestId('export-done')).toBeVisible();
 });
 
@@ -163,6 +202,6 @@ test('a partial round asks only for the photo that is still missing, and the exp
     await (await second).setFiles(join(FIXTURES, 'port-1.jpg'));
     await page.getByTestId('export-continue').click();
   });
-  expect(jpegSize(files['spreads/spread-01.jpg'])).toEqual({ w: 7157, h: 3614 });
+  expect(jpegSize(files['spreads/01.jpg'])).toEqual({ w: 6614, h: 3425 });
   await expect(page.getByTestId('export-done')).toBeVisible();
 });

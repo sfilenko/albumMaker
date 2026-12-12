@@ -2,7 +2,7 @@
 import { Zip, ZipPassThrough } from 'fflate';
 import { printedPages } from '../model/pages';
 import type { Album, Rect } from '../model/types';
-import { canvasSizeMm, mmToPx, PAGE_W } from '../model/units';
+import { canvasSizeMm, geometry, mmToPx } from '../model/units';
 import { readOriginals } from '../photos/originals';
 import { downloadBlob, folderPicker } from '../storage/layoutFile';
 import { renderRegion } from './render';
@@ -18,23 +18,23 @@ export const jobKind = (job: ExportJob): ExportKind => (job.file.startsWith('spr
 
 /** Every non-cover spread as a whole canvas, then every printed page in book order. */
 export function exportPlan(a: Album): ExportJob[] {
-  const b = a.settings.bleedMm;
-  const canvas = canvasSizeMm(b);
+  const { bleed: b, pageW, trimH } = geometry(a.settings);
+  const canvas = canvasSizeMm(a.settings);
   const jobs: ExportJob[] = [];
 
   a.spreads
     .filter((s) => !s.isCover)
     .forEach((s, i) => {
       const regionMm = { x: 0, y: 0, w: canvas.w, h: canvas.h };
-      jobs.push({ file: `spreads/spread-${pad(i + 1, 2)}.jpg`, spreadId: s.id, regionMm, px: pxOf(regionMm) });
+      jobs.push({ file: `spreads/${pad(i + 1, 2)}.jpg`, spreadId: s.id, regionMm, px: pxOf(regionMm) });
     });
 
   for (const p of printedPages(a)) {
     // With bleed, the fold-side bleed of a page is the neighbouring page's image.
     const regionMm =
       a.settings.pageExport === 'bleed'
-        ? { x: p.side === 'left' ? 0 : PAGE_W, y: 0, w: PAGE_W + 2 * b, h: PAGE_W + 2 * b }
-        : { x: (p.side === 'left' ? 0 : PAGE_W) + b, y: b, w: PAGE_W, h: PAGE_W };
+        ? { x: p.side === 'left' ? 0 : pageW, y: 0, w: pageW + 2 * b, h: trimH + 2 * b }
+        : { x: (p.side === 'left' ? 0 : pageW) + b, y: b, w: pageW, h: trimH };
     jobs.push({ file: `pages/page-${pad(p.page, 3)}.jpg`, spreadId: p.spreadId, regionMm, px: pxOf(regionMm) });
   }
   return jobs;

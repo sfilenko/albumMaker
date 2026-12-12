@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { addPhotos, applyTemplate, createAlbum, placePhoto, removeSpread, updateSettings } from '../../src/model/album';
 import { cellSides, printedPages, printWarnings, sideIsPrinted } from '../../src/model/pages';
 import type { Album, PhotoMeta } from '../../src/model/types';
+import { DEFAULT_SETTINGS } from '../../src/model/types';
 
 const meta = (id: string, width: number, height: number): PhotoMeta => ({
   id,
@@ -56,7 +57,8 @@ test('a small photo on the full spread gives a low-dpi warning', () => {
   a = placePhoto(a, { spreadId: a.spreads[1].id, cellIndex: 0 }, 'p1');
   const w = printWarnings(a, new Set(['p1'])).find((x) => x.kind === 'low-dpi');
   expect(w).toBeDefined();
-  expect(w!.kind === 'low-dpi' && w!.dpi).toBeCloseTo(41.9, 1);
+  // 1000 px across the 560 mm canvas of 30x30: 1000 / (560 / 25.4) = 45.4 dpi.
+  expect(w!.kind === 'low-dpi' && w!.dpi).toBeCloseTo(45.4, 1);
 });
 
 test('empty printed cells and missing photos give warnings', () => {
@@ -67,8 +69,10 @@ test('empty printed cells and missing photos give warnings', () => {
   expect(ws.filter((w) => w.kind === 'empty-cell')).toHaveLength(14);
 });
 
-test('cellSides names the pages that a cell touches', () => {
-  expect(cellSides({ x: 0, y: 0, w: 606, h: 306 }, 3)).toEqual(['left', 'right']);
-  expect(cellSides({ x: 0, y: 0, w: 300, h: 306 }, 3)).toEqual(['left']);
-  expect(cellSides({ x: 306, y: 0, w: 300, h: 306 }, 3)).toEqual(['right']);
+test('cellSides names the pages that a cell touches, at the 30x30 fold (280 mm on the canvas)', () => {
+  const s = DEFAULT_SETTINGS;
+  expect(cellSides({ x: 0, y: 0, w: 560, h: 290 }, s)).toEqual(['left', 'right']);
+  expect(cellSides({ x: 0, y: 0, w: 280, h: 290 }, s)).toEqual(['left']);
+  expect(cellSides({ x: 280, y: 0, w: 280, h: 290 }, s)).toEqual(['right']);
+  expect(cellSides({ x: 0, y: 0, w: 290, h: 290 }, s)).toEqual(['left', 'right']);
 });

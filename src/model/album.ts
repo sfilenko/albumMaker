@@ -2,8 +2,9 @@
 // or the same Album when nothing changes.
 import { moveGutter } from './layout';
 import { cellCount, templateLayout } from './templates';
-import type { Album, AlbumSettings, Cell, CellRef, Crop, GutterRef, PhotoMeta, Spread, TemplateId } from './types';
+import type { Album, AlbumSettings, BookFormat, Cell, CellRef, Crop, GutterRef, PhotoMeta, Spread, TemplateId } from './types';
 import { DEFAULT_SETTINGS, EMPTY_CROP } from './types';
+import { BLEED_MM, FORMAT_PRESETS } from './units';
 
 const SPREADS_IN_NEW_ALBUM = 15;
 
@@ -145,6 +146,29 @@ export function moveSpread(a: Album, from: number, to: number): Album {
 
 export function renameAlbum(a: Album, name: string): Album {
   return touch(a, { name });
+}
+
+const isPreset = (id: unknown): id is keyof typeof FORMAT_PRESETS =>
+  typeof id === 'string' && Object.prototype.hasOwnProperty.call(FORMAT_PRESETS, id);
+const isSize = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/** A preset id gets the preset's trim size; a custom format keeps a valid size; anything else is 30x30. */
+function normalFormat(f: unknown): BookFormat {
+  const raw = (typeof f === 'object' && f !== null ? f : {}) as Partial<BookFormat>;
+  if (isPreset(raw.id)) return { id: raw.id, ...FORMAT_PRESETS[raw.id] };
+  if (raw.id === 'custom' && isSize(raw.trimWMm) && isSize(raw.trimHMm)) {
+    return { id: 'custom', trimWMm: raw.trimWMm, trimHMm: raw.trimHMm };
+  }
+  return { ...DEFAULT_SETTINGS.format };
+}
+
+/**
+ * An album as this version reads it. An album stored or saved before the book format existed has
+ * no format: it opens as Cyfrolab 30x30. The bleed is always 3 mm. Every other field is kept.
+ */
+export function normalizeAlbum(a: Album): Album {
+  const settings = { ...DEFAULT_SETTINGS, ...a.settings };
+  return { ...a, settings: { ...settings, format: normalFormat(settings.format), bleedMm: BLEED_MM } };
 }
 
 /** A setting applies to every spread; no setting removes a photo from a cell. */

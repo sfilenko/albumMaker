@@ -68,10 +68,98 @@ test('on two, a gap of 12 mm gives cells 12 mm apart in the model and on the scr
   expect(r1.x - (r0.x + r0.w)).toBeCloseTo(12, 5);
 
   const stage = (await page.getByTestId('spread-view').boundingBox())!;
-  const bleed = await page.evaluate(() => (window as DevWindow).__store.album.value.settings.bleedMm);
-  const pxPerMm = stage.width / (600 + 2 * bleed);
+  const canvasW = await page.evaluate(() => {
+    const s = (window as DevWindow).__store.album.value.settings;
+    return s.format.trimWMm + 2 * s.bleedMm;
+  });
+  const pxPerMm = stage.width / canvasW;
   const [b0, b1] = await screenBoxes(page, 2);
   expect(Math.abs((b1.x - (b0.x + b0.width)) / pxPerMm - 12)).toBeLessThan(0.5);
+});
+
+const format = (page: Page) => page.evaluate(() => (window as DevWindow).__store.album.value.settings.format);
+
+/** The spread canvas width / height on the screen. */
+const canvasRatio = async (page: Page) => {
+  const b = (await page.getByTestId('spread-view').boundingBox())!;
+  return b.width / b.height;
+};
+
+test('the dialog offers six book formats with Cyfrolab 30x30 selected, and no bleed field', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('create-album').click();
+  await openSettings(page);
+  const ids = ['cyfrolab-30x30', 'cyfrolab-23x23', 'cyfrolab-20x30', 'cyfrolab-29x19', 'cyfrolab-19x19', 'custom'];
+  await expect(page.locator('[data-testid^="setting-format-"][type="radio"]')).toHaveCount(6);
+  for (const id of ids) await expect(page.getByTestId(`setting-format-${id}`)).toBeVisible();
+  await expect(page.getByTestId('setting-format-cyfrolab-30x30')).toBeChecked();
+  await expect(page.getByTestId('setting-bleed')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as DevWindow).__store.album.value.settings.bleedMm)).toBe(3);
+});
+
+test('choosing Cyfrolab 20x30 sets the format and gives the spread a 408:290 shape, and the photo stays', async ({ page }) => {
+  await openAlbumWithPhotos(page, ['land-1.jpg']);
+  await fillSpread(page, 1, 'full', [0]);
+  await openSettings(page);
+  await page.getByTestId('setting-format-cyfrolab-20x30').check();
+  expect(await format(page)).toEqual({ id: 'cyfrolab-20x30', trimWMm: 402, trimHMm: 284 });
+  await expect.poll(() => canvasRatio(page)).toBeCloseTo(408 / 290, 1);
+  await expect(page.getByTestId('cell-1-0').locator('img')).toBeVisible();
+});
+
+test('own size applies 500x250 mm, and an empty, zero, negative or too large value changes nothing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('create-album').click();
+  await openSettings(page);
+  await page.getByTestId('setting-format-custom').check();
+  // Own size starts from the current trim.
+  expect(await format(page)).toEqual({ id: 'custom', trimWMm: 554, trimHMm: 284 });
+  await page.getByTestId('setting-format-w').fill('500');
+  await page.getByTestId('setting-format-h').fill('250');
+  expect(await format(page)).toEqual({ id: 'custom', trimWMm: 500, trimHMm: 250 });
+  await expect.poll(() => canvasRatio(page)).toBeCloseTo(506 / 256, 1);
+
+  for (const bad of ['', '0', '-5', '2000']) {
+    await page.getByTestId('setting-format-w').fill(bad);
+    expect(await format(page), bad).toEqual({ id: 'custom', trimWMm: 500, trimHMm: 250 });
+  }
+});
+
+test('a too-large own size typed key by key marks the field invalid, and on leaving it the field shows the applied size', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('create-album').click();
+  await openSettings(page);
+  await page.getByTestId('setting-format-custom').check();
+  const width = page.getByTestId('setting-format-w');
+  await width.fill('');
+  await width.pressSequentially('1500');
+  // "150" was in range on the third key; "1500" is above the 1000 mm limit and is not applied.
+  await expect(width).toHaveAttribute('aria-invalid', 'true');
+  expect((await format(page)).trimWMm).toBe(150);
+  await width.blur();
+  await expect(width).toHaveValue('150');
+  await expect(width).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('each format choice is one undo step: 23x23, then 19x19, then one Ctrl+Z gives 23x23', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('create-album').click();
+  await openSettings(page);
+  await page.getByTestId('setting-format-cyfrolab-23x23').check();
+  await page.getByTestId('setting-format-cyfrolab-19x19').check();
+  await page.getByTestId('settings-close').click();
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await format(page)).id).toBe('cyfrolab-23x23');
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await format(page)).id).toBe('cyfrolab-30x30');
+});
+
+test('the page-export labels show the 30x30 page: 3343x3425 px with bleed and 3272x3354 px without', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('create-album').click();
+  await openSettings(page);
+  await expect(page.locator('label', { has: page.getByTestId('setting-export-bleed') })).toContainText('3343×3425 px');
+  await expect(page.locator('label', { has: page.getByTestId('setting-export-trim') })).toContainText('3272×3354 px');
 });
 
 test('the margin setting does not change the cells of mat', async ({ page }) => {

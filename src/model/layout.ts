@@ -1,6 +1,6 @@
 // Canvas coordinates: the origin is the top-left corner of the bleed area.
 import type { AlbumSettings, GutterRef, LayoutNode, Rect, SpreadLayout } from './types';
-import { FOLD_X, PAGE_W, TRIM_H, TRIM_W } from './units';
+import { geometry } from './units';
 
 const MIN_CELL_MM = 20;
 const EPS = 0.001;
@@ -11,20 +11,21 @@ interface Area { side: GutterRef['side']; node: LayoutNode; rect: Rect }
 function areas(layout: SpreadLayout, s: AlbumSettings): Area[] {
   const m = s.marginMm;
   const g = s.gapMm;
+  const { trimW, trimH, pageW, foldX } = geometry(s);
   if (layout.mode === 'spread') {
     const p = layout.padMm ?? m;
-    return [{ side: 'spread', node: layout.root, rect: { x: p, y: p, w: TRIM_W - 2 * p, h: TRIM_H - 2 * p } }];
+    return [{ side: 'spread', node: layout.root, rect: { x: p, y: p, w: trimW - 2 * p, h: trimH - 2 * p } }];
   }
   const out: Area[] = [];
   const p = layout.padMm;
   const left: Rect =
     p === undefined
-      ? { x: m, y: m, w: FOLD_X - g / 2 - m, h: TRIM_H - 2 * m }
-      : { x: p, y: p, w: PAGE_W - 2 * p, h: TRIM_H - 2 * p };
+      ? { x: m, y: m, w: foldX - g / 2 - m, h: trimH - 2 * m }
+      : { x: p, y: p, w: pageW - 2 * p, h: trimH - 2 * p };
   const right: Rect =
     p === undefined
-      ? { x: FOLD_X + g / 2, y: m, w: TRIM_W - m - (FOLD_X + g / 2), h: TRIM_H - 2 * m }
-      : { x: FOLD_X + p, y: p, w: PAGE_W - 2 * p, h: TRIM_H - 2 * p };
+      ? { x: foldX + g / 2, y: m, w: trimW - m - (foldX + g / 2), h: trimH - 2 * m }
+      : { x: foldX + p, y: p, w: pageW - 2 * p, h: trimH - 2 * p };
   if (layout.left) out.push({ side: 'left', node: layout.left, rect: left });
   if (layout.right) out.push({ side: 'right', node: layout.right, rect: right });
   return out;
@@ -55,15 +56,16 @@ function collectCells(node: LayoutNode, rect: Rect, g: number, out: Rect[]): voi
 }
 
 /** Shifts a trim-space rect into canvas space and extends each edge on a trim edge to the canvas edge. */
-function toCanvas(r: Rect, b: number): Rect {
+function toCanvas(r: Rect, s: AlbumSettings): Rect {
+  const { bleed: b, trimW, trimH } = geometry(s);
   let x1 = r.x + b;
   let y1 = r.y + b;
   let x2 = r.x + r.w + b;
   let y2 = r.y + r.h + b;
   if (Math.abs(x1 - b) < EPS) x1 = 0;
   if (Math.abs(y1 - b) < EPS) y1 = 0;
-  if (Math.abs(x2 - (b + TRIM_W)) < EPS) x2 = TRIM_W + 2 * b;
-  if (Math.abs(y2 - (b + TRIM_H)) < EPS) y2 = TRIM_H + 2 * b;
+  if (Math.abs(x2 - (b + trimW)) < EPS) x2 = trimW + 2 * b;
+  if (Math.abs(y2 - (b + trimH)) < EPS) y2 = trimH + 2 * b;
   return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 }
 
@@ -71,7 +73,7 @@ function toCanvas(r: Rect, b: number): Rect {
 export function cellRects(layout: SpreadLayout, s: AlbumSettings): Rect[] {
   const trim: Rect[] = [];
   for (const a of areas(layout, s)) collectCells(a.node, a.rect, s.gapMm, trim);
-  return trim.map((r) => toCanvas(r, s.bleedMm));
+  return trim.map((r) => toCanvas(r, s));
 }
 
 /** The gap strips between sibling children. The fold gap between two page trees is not one of them. */
@@ -146,13 +148,13 @@ export function moveGutter(layout: SpreadLayout, ref: GutterRef, deltaMm: number
 
 /** Guide lines in canvas coordinates: the trim area, the two safe zones and the fold. */
 export function guides(s: AlbumSettings): { trim: Rect; safeLeft: Rect; safeRight: Rect; foldX: number } {
-  const b = s.bleedMm;
+  const { bleed: b, trimW, trimH, pageW, foldX } = geometry(s);
   const k = s.safeMm;
-  const side = PAGE_W - 2 * k;
+  const side = pageW - 2 * k;
   return {
-    trim: { x: b, y: b, w: TRIM_W, h: TRIM_H },
-    safeLeft: { x: b + k, y: b + k, w: side, h: TRIM_H - 2 * k },
-    safeRight: { x: b + FOLD_X + k, y: b + k, w: side, h: TRIM_H - 2 * k },
-    foldX: b + FOLD_X,
+    trim: { x: b, y: b, w: trimW, h: trimH },
+    safeLeft: { x: b + k, y: b + k, w: side, h: trimH - 2 * k },
+    safeRight: { x: b + foldX + k, y: b + k, w: side, h: trimH - 2 * k },
+    foldX: b + foldX,
   };
 }
