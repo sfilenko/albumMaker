@@ -1,0 +1,45 @@
+{
+  "findings": [
+    {
+      "severity": "must-fix",
+      "file": "src/ui/SettingsDialog.tsx",
+      "line": 78,
+      "text": "— **`src/ui/SettingsDialog.tsx:78`** — \"Own size\" applies the value on each keystroke and silently drops a value outside `CUSTOM_LIMITS`, but the field keeps showing the rejected text. Because `min` is 100, the in-range prefix of a too-large entry is applied: a user who types `1500` into the width gets `150` applied (from the third keystroke), and `1500` stays in the field. A user who types `5000` gets `500`. Nothing tells the user that the field and the album disagree. The neighbouring `setNumber` (`SettingsDialog.tsx:59-64`) does not have this gap: it clamps and dispatches, so the re-render writes the applied value back into the field. That fix does not carry across, because clamping to `min: 100` on each keystroke would make it impossible to type `500`. → Keep the per-keystroke apply. While the raw value is rejected, set `aria-invalid` on the input. On `onBlur`, write `s.format[field]` back into the field, so that after the user leaves the field it shows the size the album uses. Put the accepted range in `formatCustomWidth` / `formatCustomHeight` (`strings.ts`), for example \"100–1000 мм\", so the user can see the limit before typing past it.",
+      "quote": "if (!Number.isFinite(n) || n < limits.min || n > limits.max) return;",
+      "trigger": "on \"own size\", a user types `1500` key by key into the width field",
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [
+        "quote not in file"
+      ],
+      "witness_result": null
+    },
+    {
+      "severity": "should-fix",
+      "file": "tests/e2e/settings.spec.ts",
+      "line": 120,
+      "text": "— **`tests/e2e/settings.spec.ts:120`** — `toBeCloseTo(506 / 256, 1)` accepts any value within 0.05. The 30×30 default ratio is 560/290 = 1.931, and 506/256 = 1.977. The difference is 0.046, so this poll passes at once even if the spread never follows the custom size. That is the regression the line is there to catch. → Use `toBeCloseTo(506 / 256, 2)`, or also assert that the ratio is no longer close to `560 / 290`.",
+      "quote": null,
+      "trigger": null,
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [],
+      "witness_result": null
+    },
+    {
+      "severity": "should-fix",
+      "file": "tests/e2e/settings.spec.ts",
+      "line": 122,
+      "text": "— **`tests/e2e/settings.spec.ts:122`** — The invalid-value loop fills only `setting-format-w`. The height has its own limit (`CUSTOM_LIMITS.h.max` is 500, while the width max is 1000), and no test touches it. If someone gives the height row the width limits in `SIZE_FIELDS` (`SettingsDialog.tsx:36`), every test still passes. → Add a height case with a value that is valid as a width and invalid as a height, for example `600` into `setting-format-h`. The format must stay unchanged.",
+      "quote": null,
+      "trigger": null,
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [],
+      "witness_result": null
+    }
+  ]
+}

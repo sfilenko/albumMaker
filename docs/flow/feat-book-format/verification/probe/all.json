@@ -1,0 +1,203 @@
+{
+  "phase": "all",
+  "phases": [1, 2, 3],
+  "feature": "feat-book-format",
+  "base": "d4a2cab54b0bc358536d66db4b5b42e8fd9bf100",
+  "probe_kind": "browser",
+  "evidence_sha256": "ed9a8b9c4e60c697467814cfb9dd0ac4c349fd314f1fb48811a8d3c6870b05f2",
+  "evidence_dir": ".devflow/evidence/feat-book-format/all-20261212T145820Z",
+  "carry_keys": {
+    "1": "6172d1949a9b9f0f000de01f786b6e6eaa1fc09d2c3e823f50c8704b2dbabc6f",
+    "2": "4740e2e9257fc2e349daa42304b571f29d193eb2c27e3ffdb3f2fa7b7c96fa8a",
+    "3": "6b8ae7f75100422efff7e97f87bde8ca49472c2d4cd05b9bbe0ff836227b134d"
+  },
+  "server": {
+    "started": true,
+    "port": 5173,
+    "port_source": "declared",
+    "base_url": "http://localhost:5173",
+    "note": "Started from D:/personal/Photo/composition with npm run dev -- --port 5173 --strictPort. Stopped with TaskStop and doctor.mjs stop (free_after true)."
+  },
+  "preconditions": [
+    {
+      "what": "The build is the feature build: the export ZIP holds spreads/01.jpg (phase 1 rename) and the settings dialog has setting-format-* controls (phase 3).",
+      "held": true,
+      "evidence": ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-1.10.exiftool.log"
+    }
+  ],
+  "fixture_checks": [],
+  "checks": [
+    {
+      "id": "AC-1.10",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "the ZIP holds spreads/01.jpg and no spreads/spread-01.jpg", "actual": "ZIP entries: pages/page-001.jpg, pages/page-002.jpg, spreads/01.jpg", "ok": true },
+        { "then": "ICC profile description of spreads/01.jpg is sRGB IEC61966-2.1", "actual": "exiftool Profile Description: sRGB IEC61966-2.1", "ok": true },
+        { "then": "JFIF density of spreads/01.jpg is 300x300 dpi", "actual": "X/Y Resolution 300, unit inches, 6614x3425 px", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-1.10.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-1.10.console.log",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-1.10.net.log",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-1.10.exiftool.log",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-1.10.export.zip"
+      ]
+    },
+    {
+      "id": "AC-2.10",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "spread canvas width / height ratio is 471 / 244 within 1 %", "actual": "748 x 387.49 px, ratio 1.93038 against 1.93033", "ok": true },
+        { "then": "the fold guide is at the horizontal middle of the canvas", "actual": "fold guide centre at 0.5005 of the canvas width", "ok": true },
+        { "then": "every placed photo is still in its cell", "actual": "cell-1-0 holds an img after the format change", "ok": true },
+        { "then": "spreads/01.jpg in the ZIP is 5563 x 2882 px", "actual": "exiftool Image Size 5563x2882, profile sRGB IEC61966-2.1", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.10.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.10.console.log",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.10.net.log",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.10.exiftool.log",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.10.export.zip"
+      ]
+    },
+    {
+      "id": "AC-2.11",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "settings.format is { id cyfrolab-30x30, trimWMm 554, trimHMm 284 }", "actual": "{\"id\":\"cyfrolab-30x30\",\"trimWMm\":554,\"trimHMm\":284}, after the stored record had its format key deleted", "ok": true },
+        { "then": "settings.bleedMm is 3", "actual": "bleedMm 3, after the stored record was set to 5", "ok": true },
+        { "then": "spread canvas ratio is 560 / 290 within 1 %", "actual": "ratio 1.93107 against 1.93103", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.11.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.11.console.log"
+      ]
+    },
+    {
+      "id": "AC-2.12",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "preview page width / height ratio is 465 / 238 within 1 %", "actual": "preview-spread 1248 x 638.75 px, ratio 1.95382 against 1.95378, store format cyfrolab-23x23", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.12.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-2.12.console.log"
+      ]
+    },
+    {
+      "id": "AC-3.5",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "six format options", "actual": "radios: Cyfrolab 30x30, 23x23, 20x30, 29x19, 19x19, Свій розмір", "ok": true },
+        { "then": "Cyfrolab 30x30 is checked", "actual": "setting-format-cyfrolab-30x30 checked true, the other five false", "ok": true },
+        { "then": "no setting-bleed input exists", "actual": "number inputs: setting-gap, setting-margin, setting-safe. The only testid with 'bleed' is setting-export-bleed, the page-export radio", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.5.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.5.console.log"
+      ]
+    },
+    {
+      "id": "AC-3.6",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "settings.format is { id cyfrolab-20x30, trimWMm 402, trimHMm 284 }", "actual": "{\"id\":\"cyfrolab-20x30\",\"trimWMm\":402,\"trimHMm\":284}", "ok": true },
+        { "then": "spread canvas ratio is 408 / 290 within 1 %", "actual": "ratio 1.40691 against 1.40690", "ok": true },
+        { "then": "the photo is still in its cell", "actual": "cell-1-0 holds an img, cell photoId not null", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.6.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.6.console.log"
+      ]
+    },
+    {
+      "id": "AC-3.7",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "after 500 x 250, settings.format is { id custom, trimWMm 500, trimHMm 250 } and the canvas ratio is 506 / 256", "actual": "{\"id\":\"custom\",\"trimWMm\":500,\"trimHMm\":250}, ratio 1.97661 against 1.97656", "ok": true },
+        { "then": "after each of empty, 0, -5 and 2000, trimWMm is still 500", "actual": "trimWMm 500 after each, canvas ratio unchanged 1.97661, the width input has aria-invalid true each time", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.7.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.7.console.log"
+      ]
+    },
+    {
+      "id": "AC-3.8",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "settings.format is Cyfrolab 23x23 after the one undo", "actual": "30x30 -> 23x23 -> 19x19, dialog closed, one Ctrl+Z gave cyfrolab-23x23. A second Ctrl+Z gave cyfrolab-30x30, so each choice is its own undo step", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.8.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.8.console.log"
+      ]
+    },
+    {
+      "id": "AC-3.9",
+      "result": "pass",
+      "seeds_used": {},
+      "assertions": [
+        { "then": "the with-bleed label shows 3343×3425 px", "actual": "label text: З вильотом, 3343×3425 px", "ok": true },
+        { "then": "the without-bleed label shows 3272×3354 px", "actual": "label text: Без вильоту, 3272×3354 px", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.9.png",
+        ".devflow/evidence/feat-book-format/all-20261212T145820Z/AC-3.9.console.log"
+      ]
+    }
+  ],
+  "regression_sweep": [
+    {
+      "surface": "template panel (12 templates), applying the mosaic template at 20x30 with a placed photo",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "spread strip: cover and add-spread buttons, then editor view of each",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "full-screen preview at 20x30, next spread, close",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "format change 19x19, 29x19, 23x23, 30x30 on a 6-cell mosaic spread: cell count and photo kept at each",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "settings dialog: guides toggle, page-export option, close; album list; reload; reopen album",
+      "tripwire_clean": true,
+      "console_errors": []
+    }
+  ],
+  "lessons_fired": [],
+  "deviations": [
+    {
+      "kind": "other",
+      "what": "AC-3.9 reuses the page and screenshot of AC-3.5: both rows read the same settings dialog of one new 30x30 album, so one visit served both. The AC-3.9 evidence files are copies of the AC-3.5 files.",
+      "why": "The two rows have identical given and when steps."
+    }
+  ],
+  "outcome": "pass_with_deviation"
+}

@@ -1,0 +1,165 @@
+{
+  "phase": 1,
+  "feature": "feat-book-format",
+  "base": "d4a2cab54b0bc358536d66db4b5b42e8fd9bf100",
+  "scope": "full",
+  "judged_tree": "6b192d861af62b137e14e22acf355e32910ce441",
+  "evidence_sha256": "ed2237bb20ce57b4a04e116ef2cc97081b540e114c9ad848928b5fcec6937c74",
+  "status": "pass",
+  "diff_stat": "7 files changed, 161 insertions(+), 13 deletions(-) (tracked); plus 2 new files src/export/icc.ts (161 lines) and tests/unit/icc.test.ts (81 lines)",
+  "prediction": [
+    "src/export/icc.ts (new): exports srgbProfile(): Uint8Array<ArrayBuffer>; builds an ICC v2 (0x02100000) profile once (module cache). Header: size == byte length, 'acsp' at 36, class 'mntr', 'RGB ', PCS 'XYZ ', D50 illuminant. Tags desc, cprt, wtpt, rXYZ, gXYZ, bXYZ, rTRC, gTRC, bTRC. desc is v2 textDescriptionType with ASCII 'sRGB IEC61966-2.1'. XYZ as s15Fixed16 with the plan's primaries and D50 white. TRC 'curv' tables of the sRGB transfer function, possibly shared. 4-byte alignment.",
+    "src/export/jpeg.ts (modify): adds exported setJpegIcc(bytes, profile): Uint8Array<ArrayBuffer>. Walks markers SOI..SOS, drops every APP2 starting 'ICC_PROFILE\\0', inserts one APP2 (seq 1 of 1) after JFIF APP0 or after SOI. Rest byte for byte; input not mutated; maybe a guard for profile size > one segment. setJpegDpi unchanged.",
+    "src/export/render.ts (modify): one post-step near line 83-84 does setJpegIcc(setJpegDpi(...), srgbProfile()) after both convertToBlob and toBlob paths; exactly one setJpegIcc( call; imports srgbProfile from './icc'.",
+    "src/export/export.ts (modify): line ~29 spread job name `spreads/${pad(i + 1, 2)}.jpg`; no other change.",
+    "tests/unit/icc.test.ts (new): header size/version/acsp/mntr/RGB/XYZ, tag table, desc === 'sRGB IEC61966-2.1', XYZ values within tolerance, TRC curv.",
+    "tests/unit/jpeg.test.ts (modify): Chrome-style ICC in -> exactly one ICC segment with the new profile; scan bytes unchanged; input not mutated; setJpegDpi + setJpegIcc still 300 dpi; maybe no-APP0 case.",
+    "tests/unit/exportPlan.test.ts (modify): spreads/01.jpg expected.",
+    "tests/e2e/export.spec.ts (modify): ZIP has spreads/01.jpg and not spreads/spread-01.jpg; ICC description of a spread and a page asserted 'sRGB IEC61966-2.1'; density 300x300.",
+    "tests/e2e/zoom-out.spec.ts (modify): file name change only.",
+    "Consumers: setJpegIcc/srgbProfile new, used only in render.ts and tests; spread file name consumers are the three test files named by the plan. No other src change.",
+    "Gates: build, typecheck, test (npm test && npm run e2e); lint is none."
+  ],
+  "divergences": [
+    {
+      "expected": "setJpegIcc puts the ICC segment after the JFIF APP0 segment whenever the file has one.",
+      "found": "setJpegIcc (src/export/jpeg.ts, afterApp0) treats APP0 as 'first' only when the first kept segment is a JFIF APP0 that starts at offset 2. If an input had an ICC APP2 before the APP0, the new ICC segment would go after SOI and before APP0. In the render pipeline this cannot occur: setJpegDpi runs first and guarantees a JFIF APP0 at offset 2, and the unit test 'setJpegDpi then setJpegIcc' and the e2e export test cover this order. No user-observable effect.",
+      "explained_by_plan": true,
+      "plan_quote": "inserts one APP2 segment (sequence 1 of 1) after the JFIF APP0 segment, or after SOI when there is no APP0."
+    },
+    {
+      "expected": "srgbProfile builds once and returns the kept bytes.",
+      "found": "srgbProfile caches the built bytes and returns cached.slice() (a copy) on each call, so callers cannot mutate the shared bytes. A test checks this ('each call gives a copy').",
+      "explained_by_plan": true,
+      "plan_quote": "Build it once and keep the bytes."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-1.1",
+      "result": "pass",
+      "command": "npx vitest run tests/unit/icc.test.ts",
+      "exit_code": 0,
+      "evidence": "Test Files  1 passed (1) / Tests  6 passed (6). Tests read header size == p.length, version bytes 2/0x10, mntr/RGB /XYZ /acsp, desc text 'sRGB IEC61966-2.1\\0', XYZ to 4 decimals, TRC 1024 points (tests/unit/icc.test.ts:27-82)."
+    },
+    {
+      "id": "AC-1.2",
+      "result": "pass",
+      "command": "npx vitest run tests/unit/jpeg.test.ts",
+      "exit_code": 0,
+      "evidence": "Test Files  1 passed (1) / Tests  8 passed (8). Tests at tests/unit/jpeg.test.ts:61-97 assert one ICC segment, marker order [e0,e2,db], scan tail byte for byte, input unchanged, two-chunk removal, no-APP0 case, and 300 dpi bytes 01 01 2c 01 2c after setJpegDpi then setJpegIcc."
+    },
+    {
+      "id": "AC-1.3",
+      "result": "pass",
+      "command": "npx vitest run tests/unit/exportPlan.test.ts",
+      "exit_code": 0,
+      "evidence": "Test Files  1 passed (1) / Tests  4 passed (4). tests/unit/exportPlan.test.ts:14 expects file: 'spreads/01.jpg'."
+    },
+    {
+      "id": "AC-1.4",
+      "result": "pass",
+      "command": "git grep --untracked -n \"'sRGB IEC61966-2.1'\" -- src/export/icc.ts",
+      "exit_code": 0,
+      "evidence": "matches 1: src/export/icc.ts:8:const DESCRIPTION = 'sRGB IEC61966-2.1';"
+    },
+    {
+      "id": "AC-1.5",
+      "result": "pass",
+      "command": "git grep --untracked -n \"setJpegIcc(\" -- src/export/render.ts",
+      "exit_code": 0,
+      "evidence": "matches 1: src/export/render.ts:86:  return new Blob([setJpegIcc(setJpegDpi(bytes, PRINT_DPI), srgbProfile())], { type: 'image/jpeg' }); Both encoder paths (convertToBlob at render.ts:16, toBlob at render.ts:25) return through toJpeg() at render.ts:85."
+    },
+    {
+      "id": "AC-1.6",
+      "result": "pass",
+      "command": "git grep --untracked -nE 'spread-(0[0-9]|[$][{])' -- src tests",
+      "exit_code": 1,
+      "evidence": "matches 0 (git grep exit 1 = no match), expect matches == 0."
+    },
+    {
+      "id": "AC-1.7",
+      "result": "pass",
+      "command": "git grep --untracked -n \"setJpegIcc(\" -- tests/unit/jpeg.test.ts",
+      "exit_code": 0,
+      "evidence": "matches 5: tests/unit/jpeg.test.ts:62, :77, :83, :89, :96."
+    },
+    {
+      "id": "AC-1.8",
+      "result": "pass",
+      "command": "git grep --untracked -n \"sRGB IEC61966-2\" -- tests/e2e/export.spec.ts",
+      "exit_code": 0,
+      "evidence": "matches 3: tests/e2e/export.spec.ts:100 (title), :110 iccDescriptions(files['spreads/01.jpg']) toEqual ['sRGB IEC61966-2.1'], :111 same for pages/page-001.jpg."
+    },
+    {
+      "id": "AC-1.9",
+      "result": "pass",
+      "command": "npx playwright test tests/e2e/export.spec.ts tests/e2e/zoom-out.spec.ts",
+      "exit_code": 0,
+      "evidence": "'18 passed (13.5s)', '6 skipped'. 'ok 3 [desktop-chromium] tests\\e2e\\export.spec.ts:100:1 the ZIP has spreads/01.jpg ... both at 300 dpi with the sRGB IEC61966-2.1 profile'. The 6 skips are mobile-webkit export tests; the diff adds no skip lines, so the skips are from before this phase."
+    },
+    {
+      "id": "AC-1.10",
+      "result": "delegated_to_probe",
+      "evidence": "kind browser; the runner reports it as a driven kind owned by /df:probe. /df:probe phase-1 owes the proof: spreads/01.jpg in the ZIP, exiftool ProfileDescription 'sRGB IEC61966-2.1', JFIF density 300x300."
+    }
+  ],
+  "gates": [
+    {
+      "name": "build_command",
+      "command": "npm run build",
+      "exit_code": 0,
+      "tail": "> album-builder@0.1.0 build\n> tsc --noEmit && vite build\nvite v8.3.5 building client environment for production...\ntransforming...\n✓ 52 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/registerSW.js 0.13 kB\ndist/manifest.webmanifest 0.40 kB\ndist/index.html 0.64 kB\ndist/assets/index-8FjjmeA4.css 10.46 kB\ndist/assets/index-IFudYBtU.js 197.10 kB\n✓ built in 106ms\nPWA v2.0.0\nmode generateSW\nprecache 8 entries (203.46 KiB)\nfiles generated\n  dist/sw.js\n  dist/workbox-9c191d2f.js"
+    },
+    {
+      "name": "type_check_command",
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "tail": "> album-builder@0.1.0 typecheck\n> tsc --noEmit"
+    },
+    {
+      "name": "test_command",
+      "command": "npm test && npm run e2e",
+      "exit_code": 0,
+      "tail": "ok 253 [mobile-webkit] tests\\e2e\\settings.spec.ts:96:1 ...\nok 259 [mobile-webkit] tests\\e2e\\smoke.spec.ts:3:1 app loads (1.6s)\n- 266 [mobile-webkit] tests\\e2e\\zoom-out.spec.ts:134:1 ...\n- 269 [mobile-webkit] tests\\e2e\\zoom-out.spec.ts:192:1 ...\nok 270 [mobile-webkit] tests\\e2e\\zoom-out.spec.ts:246:1 ... (2.8s)\n  40 skipped\n  230 passed (2.0m)"
+    }
+  ],
+  "consumers": [
+    {
+      "symbol": "setJpegIcc (new export, src/export/jpeg.ts:51)",
+      "call_sites": ["src/export/render.ts:86", "tests/unit/jpeg.test.ts:62", "tests/unit/jpeg.test.ts:77", "tests/unit/jpeg.test.ts:83", "tests/unit/jpeg.test.ts:89", "tests/unit/jpeg.test.ts:96"],
+      "all_updated": true
+    },
+    {
+      "symbol": "srgbProfile (new export, src/export/icc.ts:158)",
+      "call_sites": ["src/export/render.ts:86", "tests/unit/icc.test.ts:4", "tests/unit/icc.test.ts:78", "tests/unit/icc.test.ts:80"],
+      "all_updated": true
+    },
+    {
+      "symbol": "exportPlan spread job file name (src/export/export.ts:29, spreads/NN.jpg)",
+      "call_sites": ["src/export/export.ts:17 jobKind (startsWith('spreads/') still true)", "src/export/export.ts:116 sink.write(job.file, ...)", "tests/unit/exportPlan.test.ts:14", "tests/e2e/export.spec.ts:104,105,107,110,165,192", "tests/e2e/zoom-out.spec.ts:237"],
+      "all_updated": true
+    },
+    {
+      "symbol": "renderRegion output bytes (src/export/render.ts:86) now carry one sRGB IEC61966-2.1 ICC segment",
+      "call_sites": ["src/export/export.ts (export loop, unchanged signature Promise<Blob>)"],
+      "all_updated": true
+    }
+  ],
+  "removed_behavior": [
+    "src/export/export.ts:29: removed the `spreads/spread-${pad(i + 1, 2)}.jpg` name. Searched src, tests, scripts: no remaining reader of the old name (AC-1.6 matches 0); jobKind keys on the 'spreads/' prefix only.",
+    "src/export/render.ts:83-84: removed returning setJpegDpi(bytes) alone, which kept the browser's compact 'sRGB' ICC segment. Nothing depends on the browser profile; the new output keeps the 300 dpi step and replaces only the ICC segment.",
+    "src/export/render.ts import line: setJpegDpi-only import replaced by setJpegDpi, setJpegIcc plus srgbProfile import.",
+    "src/export/jpeg.ts:1 header comment rewritten to mention the colour profile; no behaviour.",
+    "tests/e2e/export.spec.ts: old title and spreads/spread-01.jpg expectations replaced by spreads/01.jpg; no assertion was dropped (size and density checks kept, ICC assertions added).",
+    "tests/e2e/zoom-out.spec.ts:237 and tests/unit/exportPlan.test.ts:14: file-name literal changed only.",
+    "tests/unit/jpeg.test.ts:2: import line widened; no test removed."
+  ],
+  "blockers": [],
+  "fail_first": {
+    "present": false,
+    "skipped_reason": "The verifier does not have a pre-change run of the new tests; the bundle carries no fail-first evidence.",
+    "evidence_path": null,
+    "failure_was_assertion": false
+  }
+}

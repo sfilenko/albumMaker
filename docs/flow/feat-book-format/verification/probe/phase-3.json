@@ -1,0 +1,146 @@
+{
+  "phase": 3,
+  "feature": "feat-book-format",
+  "base": "e48865d6f9743238c521ff1e376d3c3fcd755dfe",
+  "evidence_sha256": "a039985fab09c75788a02bdfcedeacf198040d527e4ec5a277bb7926921299b5",
+  "probe_kind": "browser",
+  "outcome": "pass_with_deviation",
+  "server": {
+    "started": true,
+    "port": 5173,
+    "port_source": "declared",
+    "base_url": "http://localhost:5173",
+    "note": "Vite reported http://localhost:5173/. The e2e spec (AC-3.1) used its own server on 5199 (playwright.config.ts)."
+  },
+  "preconditions": [
+    {
+      "what": "The settings dialog has six setting-format-* radio inputs (new in Phase 3) and no setting-bleed input",
+      "held": true,
+      "evidence": ".devflow/evidence/feat-book-format/AC-3.5.png"
+    }
+  ],
+  "checks": [
+    {
+      "id": "AC-3.1",
+      "result": "pass",
+      "assertions": [
+        { "then": "npx playwright test tests/e2e/settings.spec.ts exits 0", "actual": "exit 0, 22 passed (desktop-chromium and mobile-webkit)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.1.log"]
+    },
+    {
+      "id": "AC-3.2",
+      "result": "pass",
+      "assertions": [
+        { "then": "git grep \"field: 'bleedMm'\" in SettingsDialog.tsx matches == 0", "actual": "0 matches", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.2.log"]
+    },
+    {
+      "id": "AC-3.3",
+      "result": "pass",
+      "assertions": [
+        { "then": "git grep \"CUSTOM_LIMITS\\.\" in SettingsDialog.tsx matches >= 1", "actual": "2 matches (lines 35 and 36)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.3.log"]
+    },
+    {
+      "id": "AC-3.4",
+      "result": "pass",
+      "assertions": [
+        { "then": "git grep \"setting-format-\" in SettingsDialog.tsx matches >= 1", "actual": "2 matches (lines 120 and 133)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.4.log"]
+    },
+    {
+      "id": "AC-3.5",
+      "result": "pass",
+      "assertions": [
+        { "then": "the dialog has six format options", "actual": "6 radios: cyfrolab-30x30, 23x23, 20x30, 29x19, 19x19, custom", "ok": true },
+        { "then": "the Cyfrolab 30x30 option is checked", "actual": "cyfrolab-30x30 checked true, the other five false; settings.format {cyfrolab-30x30, 554, 284}", "ok": true },
+        { "then": "no setting-bleed input exists", "actual": "count 0", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.5.png", ".devflow/evidence/feat-book-format/AC-3.5.console.log"]
+    },
+    {
+      "id": "AC-3.6",
+      "result": "pass",
+      "assertions": [
+        { "then": "settings.format is { cyfrolab-20x30, 402, 284 }", "actual": "{ id cyfrolab-20x30, trimWMm 402, trimHMm 284 }", "ok": true },
+        { "then": "the spread-view ratio is 408/290 within 1 %", "actual": "1.40691 against 1.40690 (relative 1.000008)", "ok": true },
+        { "then": "the photo is still in its cell", "actual": "cell-1-0 img count 1, visible", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.6.console.log"]
+    },
+    {
+      "id": "AC-3.7",
+      "result": "pass",
+      "assertions": [
+        { "then": "after 500 x 250, format is { custom, 500, 250 } and the ratio is 506/256 within 1 %", "actual": "{ custom, 500, 250 }, ratio 1.97661 against 1.97656", "ok": true },
+        { "then": "after empty, 0, -5 and 2000, trimWMm is still 500", "actual": "all four readings { custom, 500, 250 }; final ratio 1.97661, no NaN", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.7.console.log"]
+    },
+    {
+      "id": "AC-3.8",
+      "result": "pass",
+      "assertions": [
+        { "then": "settings.format is Cyfrolab 23x23 after one undo", "actual": "start 30x30, after the two choices 19x19 (367x187), after one Ctrl+Z cyfrolab-23x23 (465x238)", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.8.console.log"]
+    },
+    {
+      "id": "AC-3.9",
+      "result": "pass",
+      "assertions": [
+        { "then": "the with-bleed label shows 3343×3425 px", "actual": "label text \"З вильотом, 3343×3425 px\"", "ok": true },
+        { "then": "the without-bleed label shows 3272×3354 px", "actual": "label text \"Без вильоту, 3272×3354 px\"", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [".devflow/evidence/feat-book-format/AC-3.5.png", ".devflow/evidence/feat-book-format/AC-3.9.console.log"]
+    },
+    {
+      "id": "AC-3.10",
+      "result": "not_run",
+      "deviation": "Manual, non-blocking check. It needs the person's Cyfrolab login on pro.cyfrolab.com and uploads to their account. The prober did not run it.",
+      "evidence": []
+    }
+  ],
+  "regression_sweep": [
+    {
+      "surface": "template panel and spread strip after a switch to Cyfrolab 29x19, apply the one-photo template",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "preview mode (Перегляд) at 29x19, then Escape back to the editor",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "export action (Експорт) on an album with an unplaced photo at 29x19",
+      "tripwire_clean": true,
+      "console_errors": []
+    }
+  ],
+  "lessons_fired": [],
+  "deviations": [
+    {
+      "kind": "other",
+      "check": "AC-3.10",
+      "what": "AC-3.10 (manual, blocking false) was not run: an upload to Cyfrolab needs the person's login.",
+      "why": "The contract marks it reason_not_automatable. It covers R-17 and stays for the person to do."
+    },
+    {
+      "kind": "other",
+      "check": "AC-3.9",
+      "what": "AC-3.9 was read in the same page load as AC-3.5 (fresh album, settings dialog open), not in a separate navigation. Both checks start from the same state and the same action.",
+      "why": "Both labels and the six radios are on one dialog; a second navigation would give the same reading."
+    }
+  ],
+  "failure_class": null
+}

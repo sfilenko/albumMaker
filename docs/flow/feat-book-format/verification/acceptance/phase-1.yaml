@@ -1,0 +1,122 @@
+phase: 1
+feature: feat-book-format
+source: "Completion Criterion, Goal and Steps of Phase 1, .devflow/plan.md"
+checks:
+  - id: AC-1.1
+    kind: unit
+    intent: the unit tests of the built sRGB profile pass
+    run: npx vitest run tests/unit/icc.test.ts
+    expect: exit == 0
+    falsifier: >
+      If the profile description is not exactly "sRGB IEC61966-2.1", or the header size field
+      differs from the byte length, or the version is not 2.x, or an XYZ tag has wrong values,
+      or the test file does not exist, this exits non-zero.
+    covers: [brief:R-12]
+    blocking: true
+
+  - id: AC-1.2
+    kind: unit
+    intent: the JPEG tests prove one ICC segment replaces the Chrome one and the scan data stays byte for byte
+    run: npx vitest run tests/unit/jpeg.test.ts
+    expect: exit == 0
+    falsifier: >
+      If the output keeps the Chrome ICC segment next to the new one, or holds two ICC segments,
+      or a scan byte changes, or the 300 dpi density is lost after both post-steps, this exits
+      non-zero.
+    covers: [brief:R-12, brief:R-13]
+    blocking: true
+
+  - id: AC-1.3
+    kind: unit
+    intent: the export plan names spread files spreads/01.jpg, spreads/02.jpg
+    run: npx vitest run tests/unit/exportPlan.test.ts
+    expect: exit == 0
+    falsifier: >
+      If a spread job is still named spreads/spread-01.jpg, or the numbers are not two digits in
+      book order, this exits non-zero.
+    covers: [brief:R-10]
+    blocking: true
+
+  - id: AC-1.4
+    kind: grep
+    intent: the profile module writes the description text that Cyfrolab checks
+    run: git grep --untracked -n "'sRGB IEC61966-2.1'" -- src/export/icc.ts
+    expect: matches >= 1
+    falsifier: >
+      If the profile is built with another description (for example "sRGB" or "sRGB2014"), or
+      the module does not exist, this count is 0.
+    covers: [brief:R-12]
+    blocking: true
+
+  - id: AC-1.5
+    kind: grep
+    intent: the render post-step applies the ICC profile once, after both encoder paths
+    run: git grep --untracked -n "setJpegIcc(" -- src/export/render.ts
+    expect: matches == 1
+    falsifier: >
+      If render.ts does not call setJpegIcc, the count is 0. If it calls it inside only one of
+      the two encoder paths and again elsewhere, the count is 2.
+    covers: [brief:R-12, brief:E-7]
+    blocking: true
+
+  - id: AC-1.6
+    kind: grep
+    intent: no code or test still uses the old spread file name
+    run: git grep --untracked -nE 'spread-(0[0-9]|[$][{])' -- src tests
+    expect: matches == 0
+    falsifier: >
+      If export.ts still builds `spreads/spread-${...}.jpg`, or a test still reads
+      spreads/spread-01.jpg, this count is 1 or more.
+    covers: [brief:R-10]
+    blocking: true
+
+  - id: AC-1.7
+    kind: grep
+    intent: the JPEG unit tests exercise setJpegIcc
+    run: git grep --untracked -n "setJpegIcc(" -- tests/unit/jpeg.test.ts
+    expect: matches >= 1
+    falsifier: >
+      If the JPEG tests never call setJpegIcc, the profile replacement has no unit test and this
+      count is 0.
+    covers: [brief:R-12]
+    blocking: true
+
+  - id: AC-1.8
+    kind: grep
+    intent: the e2e export test reads the ICC description of an exported file
+    run: git grep --untracked -n "sRGB IEC61966-2" -- tests/e2e/export.spec.ts
+    expect: matches >= 1
+    falsifier: >
+      If the e2e export test does not assert the profile description, a browser export without
+      the profile passes the suite, and this count is 0.
+    covers: [brief:R-12]
+    blocking: true
+
+  - id: AC-1.9
+    kind: command
+    intent: the e2e export and zoom-out specs pass with the new file names and the profile
+    run: npx playwright test tests/e2e/export.spec.ts tests/e2e/zoom-out.spec.ts
+    expect: exit == 0
+    falsifier: >
+      If the ZIP holds spreads/spread-01.jpg instead of spreads/01.jpg, or an exported spread or
+      page has no sRGB IEC61966-2.1 profile, or its density is not 300x300 dpi, this exits
+      non-zero.
+    covers: [brief:R-10, brief:R-12, brief:R-13]
+    blocking: true
+
+  - id: AC-1.10
+    kind: browser
+    intent: an export made in the running app gives spreads/01.jpg with the sRGB IEC61966-2.1 profile and 300 dpi
+    given: the app at the base URL, a new album with the fixture photos from tests/fixtures placed in a spread
+    when: open the export dialog and export the spreads to a ZIP, then read spreads/01.jpg from the ZIP
+    then:
+      - the ZIP holds spreads/01.jpg and no spreads/spread-01.jpg
+      - "the ICC profile description of spreads/01.jpg is sRGB IEC61966-2.1 (exiftool -ProfileDescription)"
+      - the JFIF density of spreads/01.jpg is 300x300 dpi
+    tripwire: strict
+    evidence: [screenshot, console_log]
+    falsifier: >
+      If the file is still named spread-01.jpg, or exiftool prints "sRGB" or no profile, or the
+      density is 72 or 96 dpi, this fails.
+    covers: [brief:R-10, brief:R-12, brief:R-13]
+    blocking: true

@@ -1,0 +1,125 @@
+{
+  "phase": 1,
+  "feature": "feat-book-format",
+  "base": "d4a2cab54b0bc358536d66db4b5b42e8fd9bf100",
+  "evidence_sha256": "a67888d305a0ae69201c2af230eff88ffc60186907d8f9a3ad1491243b728ae5",
+  "probe_kind": "browser",
+  "outcome": "pass",
+  "server": {
+    "started": true,
+    "port": 5173,
+    "port_source": "declared",
+    "base_url": "http://localhost:5173",
+    "note": "vite dev server started from D:/personal/Photo/composition; stopped at the end, port free. The e2e run of AC-1.9 used its own webServer on port 5199 from playwright.config.ts."
+  },
+  "preconditions": [
+    {
+      "what": "The running build is the phase build: the export ZIP holds spreads/01.jpg (a name this phase introduced) and the JPEG carries the sRGB IEC61966-2.1 profile",
+      "held": true,
+      "evidence": ".devflow/evidence/feat-book-format/AC-1.10.exiftool.log"
+    }
+  ],
+  "checks": [
+    {
+      "id": "AC-1.1",
+      "result": "pass",
+      "assertions": [
+        { "then": "npx vitest run tests/unit/icc.test.ts exits 0", "actual": "exit 0; 3 files, 18 tests passed (run together with AC-1.2 and AC-1.3)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.1-3.unit.log"]
+    },
+    {
+      "id": "AC-1.2",
+      "result": "pass",
+      "assertions": [
+        { "then": "npx vitest run tests/unit/jpeg.test.ts exits 0", "actual": "exit 0 (same vitest run as AC-1.1)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.1-3.unit.log"]
+    },
+    {
+      "id": "AC-1.3",
+      "result": "pass",
+      "assertions": [
+        { "then": "npx vitest run tests/unit/exportPlan.test.ts exits 0", "actual": "exit 0 (same vitest run as AC-1.1)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.1-3.unit.log"]
+    },
+    {
+      "id": "AC-1.4",
+      "result": "pass",
+      "assertions": [
+        { "then": "matches >= 1", "actual": "1 match: src/export/icc.ts:8 const DESCRIPTION = 'sRGB IEC61966-2.1';", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.4-8.grep.log"]
+    },
+    {
+      "id": "AC-1.5",
+      "result": "pass",
+      "assertions": [
+        { "then": "matches == 1", "actual": "1 match: src/export/render.ts:86 setJpegIcc(setJpegDpi(bytes, PRINT_DPI), srgbProfile())", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.4-8.grep.log"]
+    },
+    {
+      "id": "AC-1.6",
+      "result": "pass",
+      "assertions": [
+        { "then": "matches == 0", "actual": "0 matches (git grep exit 1)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.4-8.grep.log"]
+    },
+    {
+      "id": "AC-1.7",
+      "result": "pass",
+      "assertions": [
+        { "then": "matches >= 1", "actual": "5 matches in tests/unit/jpeg.test.ts", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.4-8.grep.log"]
+    },
+    {
+      "id": "AC-1.8",
+      "result": "pass",
+      "assertions": [
+        { "then": "matches >= 1", "actual": "3 matches in tests/e2e/export.spec.ts (lines 100, 110, 111)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.4-8.grep.log"]
+    },
+    {
+      "id": "AC-1.9",
+      "result": "pass",
+      "assertions": [
+        { "then": "npx playwright test tests/e2e/export.spec.ts tests/e2e/zoom-out.spec.ts exits 0", "actual": "exit 0; 18 passed, 6 skipped (the skipped ones are the export specs on mobile-webkit, which the spec skips by design)", "ok": true }
+      ],
+      "evidence": [".devflow/evidence/feat-book-format/AC-1.9.e2e.log"]
+    },
+    {
+      "id": "AC-1.10",
+      "result": "pass",
+      "assertions": [
+        { "then": "the ZIP holds spreads/01.jpg and no spreads/spread-01.jpg", "actual": "ZIP entries: spreads/01.jpg, pages/page-001.jpg, pages/page-002.jpg", "ok": true },
+        { "then": "ProfileDescription of spreads/01.jpg is sRGB IEC61966-2.1", "actual": "exiftool: Profile Description : sRGB IEC61966-2.1 (also on pages/page-001.jpg)", "ok": true },
+        { "then": "JFIF density of spreads/01.jpg is 300x300 dpi", "actual": "exiftool: Resolution Unit inches, X 300, Y 300, image size 7157x3614 (pages/page-001.jpg 300x300, 3614x3614)", "ok": true },
+        { "then": "tripwire: no console error, no uncaught exception, no 5xx", "actual": "console: 2 messages (both vite DEBUG), 0 errors; 0 responses >= 500; export dialog showed 'Експорт завершено.'", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0, "boundary": false },
+      "evidence": [
+        ".devflow/evidence/feat-book-format/AC-1.10.exiftool.log",
+        ".devflow/evidence/feat-book-format/AC-1.10.console.log",
+        ".devflow/evidence/feat-book-format/AC-1.10.net.log"
+      ]
+    }
+  ],
+  "regression_sweep": [
+    {
+      "surface": "Preview (Перегляд) of the album opened and closed with Escape",
+      "tripwire_clean": true,
+      "console_errors": []
+    },
+    {
+      "surface": "Album settings dialog (Налаштування) opened",
+      "tripwire_clean": true,
+      "console_errors": []
+    }
+  ],
+  "lessons_fired": []
+}

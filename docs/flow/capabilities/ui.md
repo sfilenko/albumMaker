@@ -2,7 +2,7 @@
 description: What the project does in the ui code area. One row per delivered requirement, with its verdict.
 area: ui
 paths: ["src/ui/**"]
-last_verified: 71bad5265dc7caecca0486cac3a1e4843bea4e96
+last_verified: d4a2cab54b0bc358536d66db4b5b42e8fd9bf100
 ---
 
 | Id | Capability | Delivered by | Req | Evidence |
@@ -47,3 +47,7 @@ last_verified: 71bad5265dc7caecca0486cac3a1e4843bea4e96
 | C-67 | An opened album lists only the used photos, and the saving album changes only in its save time | `feat-album-archive` | R-14 | phase-2 `pass`, phase-3 `pass` · probe `all.json` `pass_with_deviation` |
 | C-68 | An archive save resets the reminder of C-40, and a cancel or a failed save does not | `feat-album-archive` | R-15 | phase-2 `pass` · probe `all.json` `pass_with_deviation` |
 | C-69 | A file with another name or size enters an archive only after the person agrees | `feat-album-archive` | R-16 | phase-2 `pass` · probe `all.json` `pass_with_deviation` |
+| C-70 | The settings dialog offers six book formats: Cyfrolab 30×30, 23×23, 20×30, 29×19, 19×19, and own size | `feat-book-format` | R-1 | phase-3 `pass` · probe `all.json` `pass_with_deviation` |
+| C-72 | Own size takes the trim width and height of the spread in mm, within 100–1000 × 100–500 mm (limits unconfirmed, Q-1) | `feat-book-format` | R-3 | phase-3 `pass` · probe `all.json` `pass_with_deviation` |
+| C-76 | The editor, the full-screen preview and the guides show the selected format | `feat-book-format` | R-7 | phase-2 `pass` · probe `all.json` `pass_with_deviation` |
+| C-77 | A format choice is one undo step | `feat-book-format` | R-8 | phase-3 `pass` · probe `all.json` `pass_with_deviation` |

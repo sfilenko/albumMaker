@@ -1,0 +1,140 @@
+phase: 3
+feature: feat-book-format
+source: "Completion Criterion, Goal and Steps of Phase 3, .devflow/plan.md; the Phase 2 review must-fix at src/ui/SettingsDialog.tsx:53, which the person decided to fix in Phase 3"
+checks:
+  - id: AC-3.1
+    kind: command
+    intent: the settings e2e spec passes with the format choice, own size, undo, no bleed field and the page labels
+    run: npx playwright test tests/e2e/settings.spec.ts
+    expect: exit == 0
+    falsifier: >
+      If the six format options are missing, or selecting one does not set the format, or own
+      size 500x250 is not applied, or an empty, 0, -5 or 2000 value changes the trim, or one undo
+      does not restore the previous format, or a setting-bleed input exists, or the labels do not
+      show 3343 and 3272 px at 30x30, this exits non-zero.
+    covers: [brief:R-1, brief:R-3, brief:R-4, brief:R-8, brief:R-11, brief:E-4]
+    blocking: true
+
+  - id: AC-3.2
+    kind: grep
+    intent: the settings dialog no longer has a bleed number field
+    run: git grep --untracked -n "field: 'bleedMm'" -- src/ui/SettingsDialog.tsx
+    expect: matches == 0
+    falsifier: >
+      If the bleedMm row stays in NUMBER_FIELDS, the dialog still lets the person set a bleed
+      other than 3 mm, and this count is 1.
+    covers: [brief:R-4]
+    blocking: true
+
+  - id: AC-3.3
+    kind: grep
+    intent: the own-size inputs check the value against the custom limits
+    run: git grep --untracked -n "CUSTOM_LIMITS\." -- src/ui/SettingsDialog.tsx
+    expect: matches >= 1
+    falsifier: >
+      If the dialog applies any number the person types, without reading CUSTOM_LIMITS, a trim of
+      2000 mm or 5 mm is applied, and this count is 0.
+    covers: [brief:R-3, brief:E-4]
+    blocking: true
+
+  - id: AC-3.4
+    kind: grep
+    intent: the dialog renders the format radio group
+    run: git grep --untracked -n "setting-format-" -- src/ui/SettingsDialog.tsx
+    expect: matches >= 1
+    falsifier: >
+      If the dialog has no setting-format-* control, the format can be changed only from the
+      developer store, and this count is 0.
+    covers: [brief:R-1]
+    blocking: true
+
+  - id: AC-3.5
+    kind: browser
+    intent: the settings dialog offers six formats with 30x30 selected on a new album, and no bleed field
+    given: the app at the base URL, a new album
+    when: open the settings dialog
+    then:
+      - the dialog has six format options (Cyfrolab 30x30, 23x23, 20x30, 29x19, 19x19, own size)
+      - the Cyfrolab 30x30 option is checked
+      - no setting-bleed input exists in the dialog
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If an option is missing, or none or another option is checked, or a bleed input is still
+      shown, this fails.
+    covers: [brief:R-1, brief:R-4]
+    blocking: true
+
+  - id: AC-3.6
+    kind: browser
+    intent: choosing a format in the dialog changes the album format and the spread shape
+    given: the app at the base URL, a new album with a fixture photo placed in spread 1, the settings dialog open
+    when: click the Cyfrolab 20x30 option
+    then:
+      - window.__store settings.format is { id 'cyfrolab-20x30', trimWMm 402, trimHMm 284 }
+      - the spread canvas width / height ratio is 408 / 290 (within 1 %)
+      - the photo is still in its cell
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If the click does not change settings.format, or the canvas keeps the 560:290 shape, or the
+      cell becomes empty, this fails.
+    covers: [brief:R-1, brief:R-2, brief:R-6, brief:R-7]
+    blocking: true
+
+  - id: AC-3.7
+    kind: browser
+    intent: own size takes a valid trim and ignores an invalid one
+    given: the app at the base URL, a new album, the settings dialog open
+    when: choose own size, type 500 in the width input and 250 in the height input, then type in turn an empty value, 0, -5 and 2000 into the width input
+    then:
+      - after 500 x 250, settings.format is { id 'custom', trimWMm 500, trimHMm 250 } and the canvas ratio is 506 / 256 (within 1 %)
+      - after each of the empty value, 0, -5 and 2000, settings.format.trimWMm is still 500
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If 500 x 250 is not applied, or an empty, zero, negative or too-large value changes the trim
+      width or gives a NaN canvas, this fails.
+    covers: [brief:R-3, brief:E-4]
+    blocking: true
+
+  - id: AC-3.8
+    kind: browser
+    intent: one undo after a format choice restores the previous format
+    given: the app at the base URL, a new album (format Cyfrolab 30x30), the settings dialog open
+    when: click the Cyfrolab 23x23 option, then the Cyfrolab 19x19 option, close the dialog, and press Ctrl+Z once
+    then:
+      - settings.format is Cyfrolab 23x23 after the one undo
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If the two choices coalesce into one undo step, one undo goes back to 30x30. If a choice is
+      not an undo step, the format stays 19x19. Either way this fails.
+    covers: [brief:R-8]
+    blocking: true
+
+  - id: AC-3.9
+    kind: browser
+    intent: the page-export labels show the non-square page size of the format
+    given: the app at the base URL, a new album (format Cyfrolab 30x30)
+    when: open the settings dialog and read the two page-export option labels
+    then:
+      - the "with bleed" label shows 3343×3425 px
+      - the "without bleed" label shows 3272×3354 px
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If a label shows a square size (3343×3343 or 3272×3272) or the old 3614 or 3543 px, this
+      fails.
+    covers: [brief:R-11]
+    blocking: true
+
+  - id: AC-3.10
+    kind: manual
+    intent: an export of a Cyfrolab 23x23 album uploads to Cyfrolab with no size error and no colour-profile error
+    reason_not_automatable: the upload page pro.cyfrolab.com/order/upload needs the person's Cyfrolab login, and an upload is an outward action on their account
+    falsifier: >
+      If Cyfrolab shows "Неправильні розміри зображення" or "Неправильний кольоровий профіль" for
+      any spread file, this fails.
+    covers: [brief:R-17]
+    blocking: false

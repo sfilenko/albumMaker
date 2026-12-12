@@ -1,0 +1,77 @@
+{
+  "findings": [
+    {
+      "severity": "must-fix",
+      "file": "src/ui/SettingsDialog.tsx",
+      "line": 53,
+      "text": "— **`src/ui/SettingsDialog.tsx:53`** — The page-export labels still give a square size: `strings.exportWithBleed(px)` prints `${px}×${px} px` (`src/ui/strings.ts:82-83`). Before this phase a page was 300x300 mm, so the label was correct. With the default 30x30 format a page with bleed is 283x290 mm. The dialog now says \"З вильотом, 3343×3343 px\" and \"Без вильоту, 3272×3272 px\", but the export writes 3343x3425 px and 3272x3354 px (`tests/unit/exportPlan.test.ts` and `tests/e2e/export.spec.ts` pin these values). Every album shows wrong content in the settings dialog. → Give both strings a width and a height (`(w: number, h: number) => ...${w}×${h} px`). Pass `mmToPx(g.pageW + 2 * g.bleed), mmToPx(g.trimH + 2 * g.bleed)` and `mmToPx(g.pageW), mmToPx(g.trimH)`. If Phase 3 rewrites these two labels, the fix can go there, but until then every album shows the wrong size.",
+      "quote": "{ value: 'bleed', label: strings.exportWithBleed(mmToPx(g.pageW + 2 * g.bleed)) },",
+      "trigger": "the user opens the settings dialog on any album, including a new 30x30 album",
+      "witness": {
+        "expect": "absent",
+        "pattern": "exportWithBleed\\(mmToPx\\(g\\.pageW \\+ 2 \\* g\\.bleed\\)\\) \\}",
+        "file": "src/ui/SettingsDialog.tsx"
+      },
+      "witness_error": null,
+      "eligible": true,
+      "missing": [],
+      "witness_result": {
+        "result": "fail"
+      }
+    },
+    {
+      "severity": "must-fix",
+      "file": "tests/e2e/spread.spec.ts",
+      "line": 89,
+      "text": "— **`tests/e2e/spread.spec.ts:89`** — The test \"a format change gives the spread the new shape\" cannot detect the regression in its name. The 30x30 canvas ratio is 560/290 = 1.9310 and the 23x23 canvas ratio is 471/244 = 1.9303. `toBeCloseTo(x, 1)` accepts a difference below 0.05, so the poll passes at once, before the 23x23 dispatch has any effect. The fold check (0.5) is true for every format too. If `SpreadView` kept the 30x30 canvas after a format change, this test would still pass. → Use a preset with a different ratio (for example `cyfrolab-20x30`, canvas 408x290 mm, ratio 1.41, or `cyfrolab-29x19`, 566x193 mm, ratio 2.93). Or assert the stage width in px against the model's canvas width at a fixed viewport.",
+      "quote": "await expect.poll(async () => (await shape()).ratio).toBeCloseTo(471 / 244, 1);",
+      "trigger": "a regression in which the editor keeps the old canvas size after the format changes",
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [
+        "quote not in file"
+      ],
+      "witness_result": null
+    },
+    {
+      "severity": "should-fix",
+      "file": "src/model/album.ts",
+      "line": 159,
+      "text": "— **`src/model/album.ts:159`** — `normalFormat` accepts every positive custom size (`isSize`: `v > 0`). But this phase also adds `CUSTOM_LIMITS` (`src/model/units.ts:20`, 100..1000 x 100..500 mm), and no code uses it yet. So the codebase has two definitions of a valid custom size. A layout file or archive with `{ id: 'custom', trimWMm: 5, trimHMm: 5 }` opens with cells of negative size (the 6 mm gap is wider than the page). A value such as 50000 mm opens and makes a canvas that the export cannot allocate. → In `normalFormat`, check the custom size against `CUSTOM_LIMITS`: clamp it, or fall back to 30x30 as the function does for other bad input. Then the reader and the future dialog share one rule.",
+      "quote": null,
+      "trigger": null,
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [],
+      "witness_result": null
+    },
+    {
+      "severity": "should-fix",
+      "file": "src/model/types.ts",
+      "line": 84,
+      "text": "— **`src/model/types.ts:84`** — `DEFAULT_SETTINGS.format` repeats the literal `554`/`284` of `FORMAT_PRESETS['cyfrolab-30x30']` (`src/model/units.ts:12`), and `bleedMm: 3` at `types.ts:79` repeats `BLEED_MM`. These values must change together: if a Cyfrolab size changes in the preset only, new albums get the old size, and `normalizeAlbum` maps every reopened album to the new size. `tests/unit/units.test.ts` compares each one with its own literal, so it does not find the drift. → Build the default from the preset: `format: { id: 'cyfrolab-30x30', ...FORMAT_PRESETS['cyfrolab-30x30'] }` and `bleedMm: BLEED_MM`. `units.ts` imports only types from `types.ts`, so the new import makes no runtime cycle.",
+      "quote": null,
+      "trigger": null,
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [],
+      "witness_result": null
+    },
+    {
+      "severity": "should-fix",
+      "file": "tests/unit/album.test.ts",
+      "line": 212,
+      "text": "— **`tests/unit/album.test.ts:212`** — The test \"a zoomed and moved crop still shows only the photo after a format change\" asserts only that `src` stays inside the photo. `visiblePart` always clamps `src` to the photo (`src/model/crop.ts:58-60`, and its doc comment promises this). So these four assertions are true for every cell rect and every format. The test fails only if the rect is NaN or missing. The property in its name, that the zoom-3 crop still fills the cell with no background band, is not checked. → Assert on `dst` too: with zoom 3 it must equal `{ x: 0, y: 0, w: cell.w, h: cell.h }` (within 1e-6) for each format.",
+      "quote": null,
+      "trigger": null,
+      "witness": null,
+      "witness_error": null,
+      "eligible": false,
+      "missing": [],
+      "witness_result": null
+    }
+  ]
+}

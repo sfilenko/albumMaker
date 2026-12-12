@@ -1,0 +1,158 @@
+phase: 2
+feature: feat-book-format
+source: "Completion Criterion, Goal, Steps and Edge Cases of Phase 2, .devflow/plan.md"
+checks:
+  - id: AC-2.1
+    kind: unit
+    intent: geometry gives each preset's trim, page and fold, and the spread file px of R-9
+    run: npx vitest run tests/unit/units.test.ts
+    expect: exit == 0
+    falsifier: >
+      If geometry of 30x30 does not give trim 554x284, pageW and foldX 277 and a 560x290 canvas,
+      or mmToPx of a spread file size differs from the R-9 table (5563x2882 for 23x23,
+      6614x3425 for 30x30, 4819x3425, 6685x2280, 4406x2280), this exits non-zero.
+    covers: [brief:R-2, brief:R-4, brief:R-5, brief:R-9]
+    blocking: true
+
+  - id: AC-2.2
+    kind: unit
+    intent: layout cells and guides follow the format
+    run: npx vitest run tests/unit/layout.test.ts
+    expect: exit == 0
+    falsifier: >
+      If the full template at 30x30 is not {0, 0, 560, 290}, or the guides keep the 600 mm trim,
+      or foldX is not 280, this exits non-zero.
+    covers: [brief:R-5, brief:R-7]
+    blocking: true
+
+  - id: AC-2.3
+    kind: unit
+    intent: cellSides splits cells at the fold of the format
+    run: npx vitest run tests/unit/pages.test.ts
+    expect: exit == 0
+    falsifier: >
+      If cellSides still uses a fold at 303 mm, a cell that ends at the 30x30 fold (280 mm) is
+      put on both pages, and this exits non-zero.
+    covers: [brief:R-5]
+    blocking: true
+
+  - id: AC-2.4
+    kind: unit
+    intent: normalizeAlbum fills older albums, and a format change keeps photos, proportions and crops
+    run: npx vitest run tests/unit/album.test.ts
+    expect: exit == 0
+    falsifier: >
+      If an album with no format does not become Cyfrolab 30x30, or bleed 5 stays 5, or a format
+      change empties a cell or changes layout sizes, or the dpi of a cell does not change after
+      30x30 to 19x19, or a zoomed crop shows outside the photo after the change, or a dense
+      template at 19x19 loses a cell, or a format change on an album with no photos throws, this
+      exits non-zero.
+    covers: [brief:R-6, brief:R-15, brief:R-16, brief:E-1, brief:E-2, brief:E-3, brief:E-5]
+    blocking: true
+
+  - id: AC-2.5
+    kind: unit
+    intent: the export plan gives the format's spread and page px
+    run: npx vitest run tests/unit/exportPlan.test.ts
+    expect: exit == 0
+    falsifier: >
+      If a spread job of any preset differs from the R-9 px, or a 30x30 page is not 3343x3425 px
+      with bleed and 3272x3354 px without, or "single right page" changes the page order, this
+      exits non-zero.
+    covers: [brief:R-9, brief:R-11, brief:E-6]
+    blocking: true
+
+  - id: AC-2.6
+    kind: unit
+    intent: the format is kept through the layout file and IndexedDB, and an older file opens as 30x30
+    run: npx vitest run tests/unit/storage.test.ts
+    expect: exit == 0
+    falsifier: >
+      If a layout file without format parses to an album with no format, or a 23x23 album comes
+      back from serializeLayout/parseLayout or from the store with another format, this exits
+      non-zero.
+    covers: [brief:R-14, brief:R-15]
+    blocking: true
+
+  - id: AC-2.7
+    kind: grep
+    intent: no source file uses the removed fixed-size constants
+    run: git grep --untracked -nwE "TRIM_W|TRIM_H|PAGE_W|FOLD_X" -- src
+    expect: matches == 0
+    falsifier: >
+      If a module still imports or reads TRIM_W, TRIM_H, PAGE_W or FOLD_X, the 600x300 geometry
+      survives somewhere, and this count is 1 or more.
+    covers: [brief:R-2]
+    blocking: true
+
+  - id: AC-2.8
+    kind: grep
+    intent: both load paths pass the album through normalizeAlbum
+    run: git grep --untracked -n "normalizeAlbum(" -- src/storage/db.ts src/storage/layoutFile.ts
+    expect: matches >= 2
+    falsifier: >
+      If loadAlbum or parseLayout returns the stored album without normalizeAlbum, an older album
+      or file opens with no format, and this count is 1 or 0.
+    covers: [brief:R-15]
+    blocking: true
+
+  - id: AC-2.9
+    kind: command
+    intent: the e2e export and spread specs pass with the format geometry
+    run: npx playwright test tests/e2e/export.spec.ts tests/e2e/spread.spec.ts
+    expect: exit == 0
+    falsifier: >
+      If the default album still exports 7157x3614, or a 23x23 album does not export 5563x2882,
+      or the spread element keeps a 606:306 ratio after a format change, or the fold guide is not
+      in the middle, this exits non-zero.
+    covers: [brief:R-7, brief:R-9, brief:R-11]
+    blocking: true
+
+  - id: AC-2.10
+    kind: browser
+    intent: a 23x23 album shows the 23x23 shape in the editor and exports 5563x2882 px spreads
+    given: the app at the base URL, a new album with the fixture photos from tests/fixtures placed in spread 1
+    when: set the format to Cyfrolab 23x23 through window.__store (updateSettings with format { id 'cyfrolab-23x23', trimWMm 465, trimHMm 238 }), look at the spread in the editor, then export the spreads to a ZIP
+    then:
+      - the spread canvas width / height ratio is 471 / 244 (within 1 %)
+      - the fold guide is at the horizontal middle of the canvas
+      - every placed photo is still in its cell
+      - "spreads/01.jpg in the ZIP is 5563 x 2882 px"
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If the canvas keeps the 606:306 or 560:290 shape, or the fold is off the middle, or a cell
+      becomes empty, or the spread file is 7157x3614 or 6614x3425, this fails.
+    covers: [brief:R-6, brief:R-7, brief:R-9]
+    blocking: true
+
+  - id: AC-2.11
+    kind: browser
+    intent: an album stored before this feature opens as Cyfrolab 30x30 with a 3 mm bleed
+    given: the app at the base URL, an album saved in IndexedDB whose settings have no format key and bleedMm 5 (edit the stored record directly)
+    when: reload the page and open that album
+    then:
+      - window.__store settings.format is { id 'cyfrolab-30x30', trimWMm 554, trimHMm 284 }
+      - settings.bleedMm is 3
+      - the spread canvas width / height ratio is 560 / 290 (within 1 %)
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If the album opens with format undefined, or a NaN or blank canvas, or bleed 5, or a
+      console error, this fails.
+    covers: [brief:R-15, brief:E-5]
+    blocking: true
+
+  - id: AC-2.12
+    kind: browser
+    intent: the full-screen preview shows the selected format
+    given: the app at the base URL, an album with a photo in spread 1, format set to Cyfrolab 23x23 through window.__store
+    when: open the full-screen preview
+    then:
+      - the preview page width / height ratio is 465 / 238 (within 1 %)
+    tripwire: strict
+    evidence: [console_log]
+    falsifier: >
+      If the preview keeps the 600:300 trim shape, this fails.
+    covers: [brief:R-7]
+    blocking: true

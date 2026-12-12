@@ -1,0 +1,83 @@
+{
+  "phase": 2,
+  "feature": "feat-book-format",
+  "base": "934f3dfee427761a8a1ccf7ba71a226aec535dfd",
+  "evidence_sha256": "3a284d347a83d941554d0d9cfbb9a868eed59e9ca9e089146b9aba8f4339be07",
+  "probe_kind": "browser",
+  "server": {
+    "started": true,
+    "port": 5173,
+    "port_source": "declared",
+    "base_url": "http://localhost:5173",
+    "note": "Vite announced http://localhost:5173/. AC-2.9 ran under its own Playwright webServer on port 5199."
+  },
+  "preconditions": [
+    {
+      "what": "A new album carries settings.format (an object) and bleedMm 3, which phase 2 introduced: the stored record read back { hadFormat: true, bleed: 3 }, and the 23x23 spread gave a 471:244 canvas.",
+      "held": true,
+      "evidence": "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.10.png"
+    }
+  ],
+  "checks": [
+    {
+      "id": "AC-2.9",
+      "result": "pass",
+      "assertions": [
+        { "then": "npx playwright test tests/e2e/export.spec.ts tests/e2e/spread.spec.ts exits 0", "actual": "13 passed, 5 skipped (mobile-webkit export specs skip by design), exit 0", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0 },
+      "evidence": ["D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.9.e2e.log"]
+    },
+    {
+      "id": "AC-2.10",
+      "result": "pass",
+      "assertions": [
+        { "then": "the spread canvas width / height ratio is 471 / 244 (within 1 %)", "actual": "748 x 387.49 = 1.93038; 471/244 = 1.93033", "ok": true },
+        { "then": "the fold guide is at the horizontal middle of the canvas", "actual": "fold centre at 0.5005 of the canvas width", "ok": true },
+        { "then": "every placed photo is still in its cell", "actual": "cell-1-0 has an img and photoId 5b49e8c3-a07f-4587-87d2-392eecc47dc4; settings.bleedMm 3", "ok": true },
+        { "then": "spreads/01.jpg in the ZIP is 5563 x 2882 px", "actual": "spreads/01.jpg [5563, 2882]; pages/page-001.jpg and page-002.jpg [2817, 2882]", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0 },
+      "evidence": [
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.10.png",
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.10.zip.log",
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.10.console.log",
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.10.net.log"
+      ]
+    },
+    {
+      "id": "AC-2.11",
+      "result": "pass",
+      "assertions": [
+        { "then": "window.__store settings.format is { id 'cyfrolab-30x30', trimWMm 554, trimHMm 284 }", "actual": "{ id: cyfrolab-30x30, trimWMm: 554, trimHMm: 284 } after the stored record had format deleted and bleedMm 5, then reload and open", "ok": true },
+        { "then": "settings.bleedMm is 3", "actual": "3", "ok": true },
+        { "then": "the spread canvas width / height ratio is 560 / 290 (within 1 %)", "actual": "748 x 387.35 = 1.93107; 560/290 = 1.93103; photo still in cell-1-0; no NaN text", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0 },
+      "evidence": [
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.11.png",
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.11-12.console.log"
+      ]
+    },
+    {
+      "id": "AC-2.12",
+      "result": "pass",
+      "assertions": [
+        { "then": "the preview page width / height ratio is 465 / 238 (within 1 %)", "actual": "preview-spread 1248 x 638.75 = 1.95382; 465/238 = 1.95378; format id cyfrolab-23x23", "ok": true }
+      ],
+      "tripwire": { "console_errors": 0, "uncaught": 0, "http_5xx": 0, "allowlisted": 0 },
+      "evidence": [
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.12.png",
+        "D:/personal/Photo/composition/.devflow/evidence/feat-book-format/AC-2.11-12.console.log"
+      ]
+    }
+  ],
+  "regression_sweep": [
+    { "surface": "spread strip: select the cover spread (canvas ratio 1.93107, as 560:290)", "tripwire_clean": true, "console_errors": [] },
+    { "surface": "template panel: apply the 'two' template (2 cells)", "tripwire_clean": true, "console_errors": [] },
+    { "surface": "settings dialog: opens with its fields", "tripwire_clean": true, "console_errors": [] },
+    { "surface": "preview at 30x30 (ratio 1.95072 = 554:284), ArrowRight, Escape back to the editor", "tripwire_clean": true, "console_errors": [] }
+  ],
+  "lessons_fired": [],
+  "outcome": "pass"
+}

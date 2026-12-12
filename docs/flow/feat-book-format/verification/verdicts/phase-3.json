@@ -1,0 +1,132 @@
+{
+  "phase": 3,
+  "base": "e48865d6f9743238c521ff1e376d3c3fcd755dfe",
+  "feature": "feat-book-format",
+  "scope": "delta",
+  "delta_base": "1abcc5d880a3cca538940fdb256168ed890a33af",
+  "evidence_sha256": "d4ec1cdf16fe196051e0838abc979e963bc523a0e01d4113467860dff3f114aa",
+  "diff_stat": "4 files changed, 44 insertions(+), 9 deletions(-) (src/ui/SettingsDialog.tsx 32, src/ui/strings.ts 4, src/ui/styles.css 1, tests/e2e/settings.spec.ts 16)",
+  "status": "pass",
+  "prediction": [
+    "Delta is small (134-line bundle). Predicted: the page-export labels change to W x H px of the format page: with bleed 3343x3425 px, without bleed 3272x3354 px at 30x30, computed from geometry(settings).",
+    "Predicted: strings.ts label template takes two values (w, h); settings.spec.ts label assertions change to 3343x3425 / 3272x3354.",
+    "Must not break: six radio options setting-format-<id> that dispatch updateSettings with the preset BookFormat and no coalesce key.",
+    "Must not break: own-size inputs setting-format-w / setting-format-h, filled with the current trim, validated against CUSTOM_LIMITS (empty, NaN, out-of-range not applied), coalesce per field.",
+    "Must not break: no bleedMm row in NUMBER_FIELDS, no setting-bleed input; styles for the group; settings.spec.ts covers six options, 30x30 default, preset sets format and aspect, own size 500x250, invalid values ignored, one undo per choice, no bleed field, labels.",
+    "Gates build, typecheck, test (npm test && npm run e2e) exit 0; lint is none. Any renamed or retyped strings key has every call site updated."
+  ],
+  "divergences": [
+    {
+      "expected": "Delta changes the page-export labels to non-square W x H px.",
+      "found": "The delta does not touch the page-export labels. They were already W x H in the delta base: SettingsDialog.tsx:100-101 call strings.exportWithBleed(mmToPx(g.pageW + 2*g.bleed), mmToPx(g.trimH + 2*g.bleed)) and strings.exportTrim(mmToPx(g.pageW), mmToPx(g.trimH)), and the e2e test at settings.spec.ts:157 (3343x3425 / 3272x3354) passes. My prediction guessed the wrong change. This is not a defect.",
+      "explained_by_plan": true,
+      "plan_quote": "The page-export labels show the px of the format's page with and without bleed."
+    },
+    {
+      "expected": "Own-size inputs: value={s.format[field]}, invalid input simply not applied (unchanged from delta base).",
+      "found": "The own-size inputs now keep a per-field text draft (useState). setSize stores the raw text, applies it only when sizeOf() returns a number inside CUSTOM_LIMITS, and sets aria-invalid=true while the draft is invalid. onBlur drops the draft, so the field shows the applied trim again. styles.css:164 adds a red outline for aria-invalid. The labels now show the limits ('..., 100–1000 мм'). A new e2e test (settings.spec.ts:128) types 1500 key by key and checks that 150 stays applied, that the field is marked invalid, and that it shows 150 after blur.",
+      "explained_by_plan": true,
+      "plan_quote": "\"Own size\" shows two number inputs (`setting-format-w`, `setting-format-h`), filled with the current trim. A value that is empty, not a number, or outside `CUSTOM_LIMITS` is not applied (E-4). ... `src/ui/strings.ts`: labels for ... the width and height inputs."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-3.1",
+      "result": "pass",
+      "command": "npx playwright test tests/e2e/settings.spec.ts",
+      "exit_code": 0,
+      "evidence": "acceptance.mjs run: exit 0, tail '22 passed (8.7s)', includes 'settings.spec.ts:88:1 the dialog offers six book formats with Cyfrolab 30x30 selected, and no bleed field', ':110:1 own size applies 500x250 mm, and an empty, zero, negative or too large value changes nothing', ':128:1 a too-large own size typed key by key marks the field invalid...', ':144:1 each format choice is one undo step', ':157:1 the page-export labels show the 30x30 page: 3343x3425 px with bleed and 3272x3354 px without' on desktop-chromium and mobile-webkit."
+    },
+    {
+      "id": "AC-3.2",
+      "result": "pass",
+      "command": "git grep --untracked -n \"field: 'bleedMm'\" -- src/ui/SettingsDialog.tsx",
+      "exit_code": 1,
+      "evidence": "matches 0 (expect matches == 0). NUMBER_FIELDS at SettingsDialog.tsx:11-15 holds gapMm, marginMm, safeMm only."
+    },
+    {
+      "id": "AC-3.3",
+      "result": "pass",
+      "command": "git grep --untracked -n \"CUSTOM_LIMITS\\.\" -- src/ui/SettingsDialog.tsx",
+      "exit_code": 0,
+      "evidence": "matches 2 (expect >= 1): SettingsDialog.tsx:35 and :36 (SIZE_FIELDS with limits: CUSTOM_LIMITS.w / CUSTOM_LIMITS.h, used by sizeOf at :78-81)."
+    },
+    {
+      "id": "AC-3.4",
+      "result": "pass",
+      "command": "git grep --untracked -n \"setting-format-\" -- src/ui/SettingsDialog.tsx",
+      "exit_code": 0,
+      "evidence": "matches 2 (expect >= 1): SettingsDialog.tsx:120 data-testid={`setting-format-${f.id}`}, :133 data-testid={`setting-format-${id}`}."
+    },
+    {
+      "id": "AC-3.5",
+      "result": "delegated_to_probe",
+      "evidence": "browser kind; /df:probe phase-3 owes the runtime proof (six format options, 30x30 checked, no setting-bleed input)."
+    },
+    {
+      "id": "AC-3.6",
+      "result": "delegated_to_probe",
+      "evidence": "browser kind; /df:probe phase-3 owes the runtime proof (20x30 click sets format, canvas 408:290, photo stays)."
+    },
+    {
+      "id": "AC-3.7",
+      "result": "delegated_to_probe",
+      "evidence": "browser kind; /df:probe phase-3 owes the runtime proof (own size 500x250 applied, empty/0/-5/2000 leave trimWMm 500). The delta changed this input path, so this probe row is the most relevant one."
+    },
+    {
+      "id": "AC-3.8",
+      "result": "delegated_to_probe",
+      "evidence": "browser kind; /df:probe phase-3 owes the runtime proof (23x23 then 19x19, one Ctrl+Z gives 23x23)."
+    },
+    {
+      "id": "AC-3.9",
+      "result": "delegated_to_probe",
+      "evidence": "browser kind; /df:probe phase-3 owes the runtime proof (labels 3343x3425 px and 3272x3354 px at 30x30)."
+    },
+    {
+      "id": "AC-3.10",
+      "result": "manual",
+      "reason_not_automatable": "the upload page pro.cyfrolab.com/order/upload needs the person's Cyfrolab login, and an upload is an outward action on their account",
+      "evidence": "manual, non-blocking; owned by the person."
+    }
+  ],
+  "gates": [
+    {
+      "name": "build_command",
+      "command": "npm run build",
+      "exit_code": 0,
+      "tail": "> album-builder@0.1.0 build | > tsc --noEmit && vite build | ✓ 52 modules transformed. | dist/assets/index-gyBaisHP.js 200.01 kB │ gzip: 69.30 kB | ✓ built in 72ms | PWA v2.0.0 | precache 8 entries (206.40 KiB) | files generated | dist/sw.js | dist/workbox-9c191d2f.js"
+    },
+    {
+      "name": "type_check_command",
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "tail": "> album-builder@0.1.0 typecheck | > tsc --noEmit"
+    },
+    {
+      "name": "test_command",
+      "command": "npm test && npm run e2e",
+      "exit_code": 0,
+      "tail": "ok 277 [mobile-webkit] spread.spec.ts:71:1 a format change gives the spread the new shape, and the fold guide stays in the middle | ok 286 [mobile-webkit] zoom-out.spec.ts:246:1 ... | 41 skipped | 245 passed (1.4m)"
+    }
+  ],
+  "consumers": [
+    {
+      "symbol": "strings.formatCustomWidth (string -> (min: number, max: number) => string)",
+      "call_sites": ["src/ui/SettingsDialog.tsx:35"],
+      "all_updated": true
+    },
+    {
+      "symbol": "strings.formatCustomHeight (string -> (min: number, max: number) => string)",
+      "call_sites": ["src/ui/SettingsDialog.tsx:36"],
+      "all_updated": true
+    }
+  ],
+  "removed_behavior": [
+    "SettingsDialog.tsx setSize: three early-return lines (empty, non-finite, outside limits) are replaced by sizeOf(), which returns null for the same three cases (SettingsDialog.tsx:78-81). The not-applied rule of E-4 is the same. AC-3.1 :110 test confirms it.",
+    "SettingsDialog.tsx: value={s.format[field]} is replaced by value={draft[field] ?? String(s.format[field])}. With no draft the field still shows the applied trim. The draft goes on blur. Global Ctrl+Z is ignored while an input has focus (isTyping, src/ui/Editor.tsx:92), so an undo cannot leave a stale draft in a focused field.",
+    "strings.ts: the two constant label strings are now functions. Their only consumers (SettingsDialog.tsx:35-36) call them. Nothing else depends on the old strings (grep of src and tests found no other reference).",
+    "import line: useEffect only -> useEffect, useState. No behaviour removed."
+  ],
+  "blockers": []
+}

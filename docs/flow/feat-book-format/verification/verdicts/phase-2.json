@@ -1,0 +1,55 @@
+{
+  "phase": 2,
+  "base": "934f3dfee427761a8a1ccf7ba71a226aec535dfd",
+  "feature": "feat-book-format",
+  "scope": "delta",
+  "delta_base": "60feed507880761da7a9b1b4c10cdbccff7ae47f",
+  "evidence_sha256": "471320d93f67e1a33e65176397eb7295f7727f989ec479456e1d3e0088b2ed99",
+  "diff_stat": "tests/e2e/spread.spec.ts | 6 +++--- ; 1 file changed, 3 insertions(+), 3 deletions(-)",
+  "status": "pass",
+  "prediction": [
+    "The delta (26 lines) is small: a fix or refinement in one in-phase file. It must stay inside the in-phase file list and must not touch Phase 1 or Phase 3 behaviour.",
+    "It must not reintroduce TRIM_W, TRIM_H, PAGE_W or FOLD_X in src (AC-2.7 = 0 matches).",
+    "It must keep normalizeAlbum( in src/storage/db.ts (loadAlbum) and src/storage/layoutFile.ts (parseLayout) (AC-2.8 >= 2).",
+    "It must keep geometry(s): pageW = foldX = trimW/2, canvas = trim + 2*BLEED_MM; DEFAULT_SETTINGS.format = cyfrolab-30x30 554x284; five FORMAT_PRESETS.",
+    "It must keep cellSides(rect, s) with the fold from geometry, and printWarnings passes the settings.",
+    "It must keep normalizeAlbum: a missing or malformed format becomes 30x30, a preset id gets the preset trim, bleedMm becomes 3.",
+    "It must keep the export regions: spread = whole canvasSizeMm(s); page = pageW x trimH (+bleed on each side), right page at x = pageW.",
+    "Editor views (SpreadView, PreviewMode, SpreadStrip, TemplatePanel) keep reading geometry / canvasSizeMm(s).",
+    "Unit tests units/layout/pages/album/exportPlan/storage pass; e2e export + spread pass; npm test && npm run e2e, typecheck and build exit 0.",
+    "If the delta weakens an assertion (removes an R-9 / R-11 / R-15 expectation, adds skip/only, loosens a tolerance), that is a finding unless the plan explains it."
+  ],
+  "divergences": [
+    {
+      "expected": "A small refinement in one in-phase file that weakens no assertion.",
+      "found": "tests/e2e/spread.spec.ts:84-88: the format-change test now sets Cyfrolab 20x30 (402x284 trim, src/model/units.ts:14) and expects ratio 408/290 (1.407) with toBeCloseTo(.., 1). Before, it set 23x23 and expected 471/244 (1.930), which is within 0.001 of the 30x30 ratio 560/290 (1.931), so the old assertion passed even if the spread kept the 30x30 shape. The new check fails for an unchanged 30x30 (1.931) or 600x300 (606/306 = 1.980) canvas. The fold assertion is unchanged. 23x23 stays covered by tests/e2e/export.spec.ts:115 (5563x2882 px). This makes the test stronger, not weaker.",
+      "explained_by_plan": true,
+      "plan_quote": "spread.spec.ts: after a format change through the dev store hook, the spread element's width/height ratio follows the format, and the fold guide stays at the middle (R-7)."
+    }
+  ],
+  "acceptance": [
+    {"id": "AC-2.1", "result": "pass", "command": "npx vitest run tests/unit/units.test.ts", "exit_code": 0, "evidence": "Test Files 1 passed (1); Tests 6 passed (6)"},
+    {"id": "AC-2.2", "result": "pass", "command": "npx vitest run tests/unit/layout.test.ts", "exit_code": 0, "evidence": "Test Files 1 passed (1); Tests 13 passed (13)"},
+    {"id": "AC-2.3", "result": "pass", "command": "npx vitest run tests/unit/pages.test.ts", "exit_code": 0, "evidence": "Test Files 1 passed (1); Tests 7 passed (7)"},
+    {"id": "AC-2.4", "result": "pass", "command": "npx vitest run tests/unit/album.test.ts", "exit_code": 0, "evidence": "Test Files 1 passed (1); Tests 20 passed (20)"},
+    {"id": "AC-2.5", "result": "pass", "command": "npx vitest run tests/unit/exportPlan.test.ts", "exit_code": 0, "evidence": "Test Files 1 passed (1); Tests 6 passed (6)"},
+    {"id": "AC-2.6", "result": "pass", "command": "npx vitest run tests/unit/storage.test.ts", "exit_code": 0, "evidence": "Test Files 1 passed (1); Tests 18 passed (18)"},
+    {"id": "AC-2.7", "result": "pass", "command": "git grep --untracked -nwE \"TRIM_W|TRIM_H|PAGE_W|FOLD_X\" -- src", "exit_code": 1, "evidence": "matches 0 (expect matches == 0); empty output"},
+    {"id": "AC-2.8", "result": "pass", "command": "git grep --untracked -n \"normalizeAlbum(\" -- src/storage/db.ts src/storage/layoutFile.ts", "exit_code": 0, "evidence": "matches 2: src/storage/db.ts:42:  return a && normalizeAlbum(a); src/storage/layoutFile.ts:55:  return normalizeAlbum(album as Album);"},
+    {"id": "AC-2.9", "result": "pass", "command": "npx playwright test tests/e2e/export.spec.ts tests/e2e/spread.spec.ts", "exit_code": 0, "evidence": "13 passed, 5 skipped (export.spec.ts on mobile-webkit, test.skip at tests/e2e/export.spec.ts:10, present already at the phase base). ok 7 [desktop-chromium] and ok 17 [mobile-webkit] spread.spec.ts:71 'a format change gives the spread the new shape, and the fold guide stays in the middle'; ok 3 [desktop-chromium] export.spec.ts:115 'a 23x23 album exports spreads/01.jpg at 5563x2882 px'"},
+    {"id": "AC-2.10", "result": "delegated_to_probe", "evidence": "browser kind; /df:probe phase-2 owes this proof (23x23 editor shape and 5563x2882 px spread export)."},
+    {"id": "AC-2.11", "result": "delegated_to_probe", "evidence": "browser kind; /df:probe phase-2 owes this proof (an album stored with no format and bleedMm 5 opens as 30x30, bleed 3, 560:290 canvas)."},
+    {"id": "AC-2.12", "result": "delegated_to_probe", "evidence": "browser kind; /df:probe phase-2 owes this proof (full-screen preview page ratio 465/238 at 23x23)."}
+  ],
+  "gates": [
+    {"name": "build_command", "command": "npm run build", "exit_code": 0, "tail": "> tsc --noEmit && vite build | vite v8.3.5 building client environment for production... | 52 modules transformed. | dist/assets/index-BpGJwFCJ.js 198.10 kB | built in 72ms | PWA v2.0.0 | precache 8 entries (204.43 KiB) | files generated dist/sw.js dist/workbox-9c191d2f.js"},
+    {"name": "type_check_command", "command": "npm run typecheck", "exit_code": 0, "tail": "> album-builder@0.1.0 typecheck | > tsc --noEmit"},
+    {"name": "test_command", "command": "npm test && npm run e2e", "exit_code": 0, "tail": "ok 265 [mobile-webkit] tests/e2e/spread.spec.ts:71:1 a format change gives the spread the new shape, and the fold guide stays in the middle (1.8s) | ok 266 [mobile-webkit] spread.spec.ts:94:1 2 safe-zone guides and 1 fold line show by default | ok 274 [mobile-webkit] zoom-out.spec.ts:246:1 | 41 skipped | 233 passed (1.3m)"}
+  ],
+  "consumers": [],
+  "removed_behavior": [
+    "tests/e2e/spread.spec.ts: the removed lines dispatched a 23x23 format and asserted ratio 471/244. That assertion could not discriminate 23x23 from the 30x30 default (1.930 vs 1.931 at toBeCloseTo precision 1), so no real coverage was lost. 23x23 stays asserted by tests/e2e/export.spec.ts:115 (5563x2882 px) and by the unit tests of AC-2.1 / AC-2.5. No source code was removed, and nothing depends on the removed test lines.",
+    "git diff from the delta base also lists src/export/icc.ts and tests/unit/icc.test.ts as removed. That is only because git diff against a tree omits untracked files: both files exist in the working tree (4419 and 3233 bytes), git status marks them untracked, and they belong to Phase 1. They are not a deletion."
+  ],
+  "blockers": []
+}
